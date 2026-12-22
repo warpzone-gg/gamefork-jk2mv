@@ -13,14 +13,18 @@ rm -rf "$w"; mkdir -p "$w/arm64" "$w/x86_64"
 tar -C "$w/arm64" -xzf "$arm"
 tar -C "$w/x86_64" -xzf "$x86"
 out="$w/arm64/jedi-outcast"
-# every Mach-O file of the arm64 bundle gets its x86_64 twin
-find "$out" -type f | while read -r f; do
-	rel="${f#$out/}"
-	if file "$f" | grep -q 'Mach-O'; then
-		other="$w/x86_64/jedi-outcast/$rel"
-		[ -f "$other" ] || { echo "missing in the x86_64 package: $rel" >&2; exit 1; }
-		lipo -create "$f" "$other" -output "$f.universal"
-		mv "$f.universal" "$f"
+xdir="$w/x86_64/jedi-outcast"
+# files only one package has (the modules are named per architecture, e.g.
+# jk2mvmenu_arm64.dylib / jk2mvmenu_x86_64.dylib) are taken as they are; every
+# Mach-O file both have becomes universal (lipo refuses two of the same architecture)
+(cd "$xdir" && find . -type f) | while read -r rel; do
+	rel="${rel#./}"
+	if [ ! -e "$out/$rel" ]; then
+		mkdir -p "$(dirname "$out/$rel")"
+		cp -p "$xdir/$rel" "$out/$rel"
+	elif file "$out/$rel" | grep -q 'Mach-O'; then
+		lipo -create "$out/$rel" "$xdir/$rel" -output "$out/$rel.universal"
+		mv "$out/$rel.universal" "$out/$rel"
 	fi
 done
 app="$out/jk2mvmp.app"
