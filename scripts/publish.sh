@@ -30,7 +30,15 @@ notes="$dist/notes.md"
 awk -v v="$version" '/^## /{p=($2==v); next} p' CHANGELOG.md > "$notes"
 grep -q '[^[:space:]]' "$notes" || { echo "CHANGELOG.md has no section '## $version'" >&2; exit 1; }
 
+# `plays` needs wz 0.3.83: an older wz refuses the key, so it is left out then
+descriptor=packaging/warpzone/jedi-outcast.toml
+wzv="$("$wz" --version | sed -n 's/^wz \([0-9.]*\).*/\1/p')"
+if [ "$(printf '%s\n' 0.3.83 "$wzv" | sort -V | head -1)" != 0.3.83 ]; then
+	echo "warning: wz $wzv is older than 0.3.83: publishing without plays" >&2
+	descriptor="$dist/jedi-outcast.toml"
+	grep -v '^plays = ' packaging/warpzone/jedi-outcast.toml > "$descriptor"
+fi
 "$wz" publish jedi-outcast "$version" "$@" --notes "$notes" \
-	--descriptor packaging/warpzone/jedi-outcast.toml "${assets[@]}"
+	--descriptor "$descriptor" "${assets[@]}"
 curl -fsS "$WARPZONE_SERVER/api/v1/games/jedi-outcast/releases/$version" >/dev/null
 echo "published jedi-outcast $version"

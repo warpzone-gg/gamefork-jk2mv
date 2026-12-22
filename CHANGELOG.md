@@ -4,6 +4,7 @@
 
 - Jedi Outcast now also runs on macOS (Apple Silicon and Intel, macOS 11 or newer). Install it from the Warpzone launcher.
 - The source code is public now, and every release is built automatically for Linux, Windows, macOS and Android.
+- The game is now listed as JK2MV Warpzone, an engine for your Star Wars Jedi Knight II: Jedi Outcast game files.
 - Crash reports go to Warpzone directly, so problems get fixed sooner. They never contain personal data.
 
 ## 0.1.17

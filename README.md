@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/screenshots/saber-duel.jpg" alt="A lightsaber fight on Bespin" width="100%"></p>
 
-# JK2 Warpzone
+# JK2MV Warpzone
 
 Forked from [JK2MV](https://github.com/mvdevs/jk2mv) and [MVSDK](https://github.com/mvdevs/mvsdk) by the JK2MV developers; all credit for the engine and the game code goes to them.
 

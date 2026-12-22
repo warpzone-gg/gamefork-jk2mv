@@ -210,15 +210,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ needs.version.outputs.version }}"
-          gh release create "v$v" --title "JK2 Warpzone $v" --notes-file "dist/notes-$v.md" dist/$v/*
+          gh release create "v$v" --title "JK2MV Warpzone $v" --notes-file "dist/notes-$v.md" dist/$v/*
       - name: Publish to warpzone.gg
         env:
           WARPZONE_PUBLISH_TOKEN: ${{ secrets.WARPZONE_PUBLISH_TOKEN }}
           WARPZONE_SERVER: https://warpzone.gg
+          GH_TOKEN: ${{ github.token }}
         run: |
           [ -n "$WARPZONE_PUBLISH_TOKEN" ] || { echo "::error::secret WARPZONE_PUBLISH_TOKEN is not set"; exit 1; }
+          # wz from the newest release of the Warpzone platform (it knows the newest descriptor keys)
           . scripts/libwarpzone.sh
+          tag="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$LIBWARPZONE_REPO/releases/latest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
           WZ="$RUNNER_TEMP/wz"
-          curl -fsSL -o "$WZ" "https://github.com/$LIBWARPZONE_REPO/releases/download/v$LIBWARPZONE_VERSION/wz-$LIBWARPZONE_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL -o "$WZ" "https://github.com/$LIBWARPZONE_REPO/releases/download/$tag/wz-${tag#v}-x86_64-unknown-linux-musl"
           chmod +x "$WZ"
           WZ="$WZ" scripts/publish.sh "${{ needs.version.outputs.version }}"

@@ -1,7 +1,8 @@
 # Warpzone descriptor for JK2 Warpzone (hosted releases on warpzone.gg).
 # The release workflow sends it with every release (wz publish).
 id = "jedi-outcast"
-name = "Jedi Knight II: Jedi Outcast"
+name = "JK2MV Warpzone"
+plays = "Star Wars Jedi Knight II: Jedi Outcast"
 steamgriddb = 17172
 tagline = "Lightsaber duels online with humans and bots, split screen for four, and the new Bookends mode"
 description = """
