@@ -140,7 +140,10 @@ void G_InitSessionData( gclient_t *client, char *userinfo, qboolean isBot ) {
 	sess = &client->sess;
 
 	// initial team determination
-	if ( g_gametype.integer >= GT_TEAM ) {
+	if ( !isBot && WZ_IsWatcherInfo( userinfo ) ) {
+		// JK2 Warpzone: joined the room as a spectator: watches, never plays
+		sess->sessionTeam = TEAM_SPECTATOR;
+	} else if ( g_gametype.integer >= GT_TEAM ) {
 		if ( g_teamAutoJoin.integer ) {
 			sess->sessionTeam = PickTeam( -1 );
 			BroadcastTeamChange( client, -1 );

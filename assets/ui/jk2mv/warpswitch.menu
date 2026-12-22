@@ -1,0 +1,471 @@
+// JK2 Warpzone: switch to another Warpzone game (seamless warp). GPLv2.
+// wz_warp_list fills wz_warpGame0..7 (a page of the list); wz_warp_pick <n> switches;
+// wz_warp_page -1/+1 (PREVIOUS / MORE GAMES, shown when wz_warpPrev / wz_warpMore are set).
+{
+	menuDef
+	{
+		name					"warpSwitchMenu"
+		fullScreen				0
+		rect					100 70 440 380
+		focusColor				1 1 1 1
+		style					WINDOW_STYLE_FILLED
+		backcolor				0 0 0.08 0.88
+		border					1
+		bordercolor				0.2 0.9 0.85 0.8
+		descX					320
+		descY					420
+		descScale				0.7
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+		onOpen 					{ exec "wz_warp_list" }
+		onESC 					{ play "sound/interface/esc.wav" ; close warpSwitchMenu }
+
+		itemDef
+		{
+			ownerdraw			303
+			special				0
+			rect				120 44 400 18
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"SWITCH GAME"
+			style				WINDOW_STYLE_EMPTY
+			rect				20 14 400 20
+			font				2
+			textscale			1.0
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			cvar				"wz_warpInfo"
+			style				WINDOW_STYLE_EMPTY
+			rect				20 44 400 20
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_warpglow0
+			style				WINDOW_STYLE_SHADER
+			rect				50 76 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame0
+			cvar				"wz_warpGame0"
+			cvarTest			"wz_warpGame0"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 76 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow0 }
+			mouseExit { hide wz_warpglow0 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 0" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow1
+			style				WINDOW_STYLE_SHADER
+			rect				50 102 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame1
+			cvar				"wz_warpGame1"
+			cvarTest			"wz_warpGame1"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 102 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow1 }
+			mouseExit { hide wz_warpglow1 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 1" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow2
+			style				WINDOW_STYLE_SHADER
+			rect				50 128 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame2
+			cvar				"wz_warpGame2"
+			cvarTest			"wz_warpGame2"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 128 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow2 }
+			mouseExit { hide wz_warpglow2 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 2" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow3
+			style				WINDOW_STYLE_SHADER
+			rect				50 154 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame3
+			cvar				"wz_warpGame3"
+			cvarTest			"wz_warpGame3"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 154 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow3 }
+			mouseExit { hide wz_warpglow3 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 3" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow4
+			style				WINDOW_STYLE_SHADER
+			rect				50 180 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame4
+			cvar				"wz_warpGame4"
+			cvarTest			"wz_warpGame4"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 180 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow4 }
+			mouseExit { hide wz_warpglow4 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 4" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow5
+			style				WINDOW_STYLE_SHADER
+			rect				50 206 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame5
+			cvar				"wz_warpGame5"
+			cvarTest			"wz_warpGame5"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 206 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow5 }
+			mouseExit { hide wz_warpglow5 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 5" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow6
+			style				WINDOW_STYLE_SHADER
+			rect				50 232 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame6
+			cvar				"wz_warpGame6"
+			cvarTest			"wz_warpGame6"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 232 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow6 }
+			mouseExit { hide wz_warpglow6 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 6" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+		itemDef
+		{
+			name				wz_warpglow7
+			style				WINDOW_STYLE_SHADER
+			rect				50 258 340 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpgame7
+			cvar				"wz_warpGame7"
+			cvarTest			"wz_warpGame7"
+			hideCvar			{ "" }
+			descText			"Switch everybody to this game. It loads in the background; you play on until it is ready."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 258 340 24
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			170
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpglow7 }
+			mouseExit { hide wz_warpglow7 }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_pick 7" ;
+				uiScript		closeingame ;
+				close			all
+			}
+		}
+
+		itemDef
+		{
+			name				wz_warpprev_glow
+			style				WINDOW_STYLE_SHADER
+			rect				50 298 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpprev
+			cvar				"wz_warpPrev"
+			cvarTest			"wz_warpPrev"
+			hideCvar			{ "" }
+			descText			"Show the games before these."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				50 298 150 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			1 1 0.6 1
+			visible				1
+			mouseEnter { show wz_warpprev_glow }
+			mouseExit { hide wz_warpprev_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_page -1"
+			}
+		}
+		itemDef
+		{
+			name				wz_warpmore_glow
+			style				WINDOW_STYLE_SHADER
+			rect				240 298 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpmore
+			cvar				"wz_warpMore"
+			cvarTest			"wz_warpMore"
+			hideCvar			{ "" }
+			descText			"Show more games."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				240 298 150 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			1 1 0.6 1
+			visible				1
+			mouseEnter { show wz_warpmore_glow }
+			mouseExit { hide wz_warpmore_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec			"wz_warp_page 1"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_warpback_glow
+			style				WINDOW_STYLE_SHADER
+			rect				155 340 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_warpback
+			text				"BACK"
+			descText			"Keep playing this game."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				155 340 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_warpback_glow }
+			mouseExit { hide wz_warpback_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				uiScript wzMenu back
+			}
+		}
+	}
+}

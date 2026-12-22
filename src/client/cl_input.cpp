@@ -36,6 +36,35 @@ kbutton_t	in_buttons[16];
 
 qboolean	in_mlooking;
 
+// JK2 Warpzone split screen: every seat has its own buttons (CL_SeatSwitch swaps them)
+static kbutton_t *const in_seatKeys[14] = { &in_left, &in_right, &in_forward, &in_back, &in_lookup, &in_lookdown,
+	&in_moveleft, &in_moveright, &in_strafe, &in_speed, &in_up, &in_down, NULL, NULL };
+extern qboolean in_padSticks;
+
+void CL_InputSave( clInputState_t *st ) {
+	int i;
+	for ( i = 0; i < 14; i++ ) {
+		if ( in_seatKeys[i] ) st->keys[i] = *in_seatKeys[i];
+	}
+	Com_Memcpy( st->buttons, in_buttons, sizeof( st->buttons ) );
+	st->mlooking = in_mlooking;
+	st->frameMsec = frame_msec;
+	st->oldFrameTime = old_com_frameTime;
+	st->padSticks = in_padSticks;
+}
+
+void CL_InputLoad( const clInputState_t *st ) {
+	int i;
+	for ( i = 0; i < 14; i++ ) {
+		if ( in_seatKeys[i] ) *in_seatKeys[i] = st->keys[i];
+	}
+	Com_Memcpy( in_buttons, st->buttons, sizeof( in_buttons ) );
+	in_mlooking = st->mlooking;
+	frame_msec = st->frameMsec;
+	old_com_frameTime = st->oldFrameTime;
+	in_padSticks = st->padSticks;
+}
+
 
 void IN_MLookDown( void ) {
 	in_mlooking = qtrue;
@@ -468,6 +497,10 @@ Joystick values stay set until changed
 =================
 */
 void CL_JoystickEvent( int axis, int value, int time ) {
+	if ( axis >> 16 ) {	// JK2 Warpzone: another split screen player's controller
+		CL_SeatJoystickEvent( axis >> 16, axis & 0xffff, value );
+		return;
+	}
 	if ( axis < 0 || axis >= MAX_JOYSTICK_AXIS ) {
 		Com_Error( ERR_DROP, "CL_JoystickEvent: bad axis %i", axis );
 	}
@@ -479,9 +512,59 @@ void CL_JoystickEvent( int axis, int value, int time ) {
 CL_JoystickMove
 =================
 */
+qboolean	in_padSticks;	// JK2 Warpzone: a game controller is open, its sticks are axes 0-3
+static cvar_t	*in_padLookSpeed;	// degrees per second at full right stick (yaw; pitch 3/4 of it)
+static cvar_t	*in_padInvertY;
+
+/*
+=================
+CL_GamepadMove
+
+JK2 Warpzone: twin-stick controls. The left stick moves (analog: a light push
+walks), the right stick turns and looks up and down, faster towards the edge
+=================
+*/
+static float CL_PadAxis( int axis ) {
+	return cl.joystickAxis[axis] / 32767.0f;
+}
+
+static void CL_GamepadMove( usercmd_t *cmd ) {
+	float lx = CL_PadAxis( 0 ), ly = CL_PadAxis( 1 ), rx = CL_PadAxis( 2 ), ry = CL_PadAxis( 3 );
+	float len = sqrtf( lx * lx + ly * ly ), speed, t = 0.001f * cls.frametime;
+
+	if ( cls.keyCatchers ) {
+		return;		// the sticks steer the menu then
+	}
+	if ( !in_padLookSpeed ) {
+		in_padLookSpeed = Cvar_Get( "in_padLookSpeed", "240", CVAR_ARCHIVE );
+		in_padInvertY = Cvar_Get( "in_padInvertY", "0", CVAR_ARCHIVE );
+	}
+	if ( len > 1.0f ) {
+		lx /= len;
+		ly /= len;
+		len = 1.0f;
+	}
+	if ( len > 0.0f ) {
+		cmd->forwardmove = ClampChar( cmd->forwardmove - (int)( ly * 127.0f ) );
+		cmd->rightmove = ClampChar( cmd->rightmove + (int)( lx * 127.0f ) );
+		if ( len < 0.5f ) {
+			cmd->buttons |= BUTTON_WALKING;
+		}
+	}
+	// a curve: small deflections aim finely, the edge turns fast
+	speed = in_padLookSpeed->value * t;
+	cl.viewangles[YAW] -= speed * rx * fabsf( rx );
+	cl.viewangles[PITCH] += speed * 0.75f * ry * fabsf( ry ) * ( in_padInvertY->integer ? -1.0f : 1.0f );
+}
+
 void CL_JoystickMove( usercmd_t *cmd ) {
 	int		movespeed;
 	float	anglespeed;
+
+	if ( in_padSticks ) {
+		CL_GamepadMove( cmd );
+		return;
+	}
 
 	if ( in_speed.active ^ cl_run->integer ) {
 		movespeed = 2;

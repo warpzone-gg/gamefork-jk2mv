@@ -1,0 +1,225 @@
+# Release: a tag vX.Y.Z (X.Y.Z = the VERSION file) builds every platform (Linux x86_64,
+# Windows x64, macOS universal, Android arm64), makes the GitHub release with the
+# CHANGELOG.md section "## X.Y.Z" as notes, and publishes the same version to
+# warpzone.gg (repository secret WARPZONE_PUBLISH_TOKEN). Run by hand it only builds.
+#
+# Secrets: WARPZONE_PUBLISH_TOKEN; ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD
+# (the APK's release key: updates need the same key; without it a throwaway key signs).
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v="$(head -1 VERSION)"
+          echo "$v" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "bad version $v"; exit 1; }
+          if [ "${{ github.event_name }}" = push ] && [ "${GITHUB_REF_NAME#v}" != "$v" ]; then
+            echo "tag $GITHUB_REF_NAME does not match VERSION $v"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Debian 12 (glibc 2.36): runs on SteamOS and current desktop distributions
+    container: debian:12
+    steps:
+      - name: Packages
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential cmake ninja-build git ca-certificates curl \
+            python3 file libsdl2-dev libgl-dev libasound2-dev libpulse-dev
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .toolchain/openal-linux
+          key: openal-linux-${{ hashFiles('scripts/fetch-toolchain.sh') }}
+      - name: Build
+        run: scripts/build-release.sh linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*/jedi-outcast-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+      # the engine's pk3s (QVMs included) for the Windows and Android packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pk3
+          path: build/linux-release/out/Release/base/*.pk3
+          if-no-files-found: error
+
+  windows:
+    needs: [version, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: debian:12
+    steps:
+      - name: Packages
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential cmake ninja-build git ca-certificates curl \
+            python3 g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pk3
+          path: build/linux-release/out/Release/base
+      - name: Build
+        run: scripts/build-release.sh windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*/jedi-outcast-*-windows-x64.zip
+          if-no-files-found: error
+
+  android:
+    needs: [version, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK and NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" "build-tools;34.0.0" "platforms;android-34" >/dev/null
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .toolchain/android-arm64
+            .toolchain/src
+            .toolchain/dl
+          key: android-deps-${{ hashFiles('scripts/android-deps.sh') }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pk3
+          path: build/linux-release/out/Release/base
+      - name: Signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p .signing
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > .signing/android.keystore
+            printf '%s' "$KS_PASS" > .signing/android.keystore.pass
+          else
+            echo "::warning::no ANDROID_KEYSTORE_BASE64: the APK is signed with a throwaway key"
+          fi
+      - name: Build
+        run: scripts/build-release.sh android
+      - name: Remove the key
+        if: always()
+        run: rm -rf .signing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*/jedi-outcast-*-android.apk
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { os: macos-14, arch: arm64 }
+          - { os: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - name: Packages
+        run: brew install ninja sdl2
+      - uses: actions/checkout@v4
+      - name: Build
+        run: scripts/build-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*/jedi-outcast-*-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  macos-universal:
+    needs: [version, macos]
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          path: in
+          merge-multiple: true
+      - name: Merge and sign (ad hoc)
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          scripts/merge-macos.sh "$v" "in/$v/jedi-outcast-$v-macos-arm64.tar.gz" "in/$v/jedi-outcast-$v-macos-x86_64.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*/jedi-outcast-*-macos-universal.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [version, linux, windows, android, macos-universal]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{linux,windows,android,macos}'
+          path: dist
+          merge-multiple: true
+      - name: Release notes and checksums
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          ls -l "dist/$v"
+          for p in linux-x86_64.tar.gz windows-x64.zip macos-universal.tar.gz android.apk; do
+            [ -s "dist/$v/jedi-outcast-$v-$p" ] || { echo "missing jedi-outcast-$v-$p"; exit 1; }
+          done
+          awk -v v="$v" '/^## /{p=($2==v); next} p' CHANGELOG.md > "dist/notes-$v.md"
+          grep -q '[^[:space:]]' "dist/notes-$v.md" || { echo "CHANGELOG.md has no section '## $v'"; exit 1; }
+          (cd "dist/$v" && sha256sum jedi-outcast-* > SHA256SUMS && cat SHA256SUMS)
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          gh release create "v$v" --title "JK2 Warpzone $v" --notes-file "dist/notes-$v.md" dist/$v/*
+      - name: Publish to warpzone.gg
+        env:
+          WARPZONE_PUBLISH_TOKEN: ${{ secrets.WARPZONE_PUBLISH_TOKEN }}
+          WARPZONE_SERVER: https://warpzone.gg
+        run: |
+          [ -n "$WARPZONE_PUBLISH_TOKEN" ] || { echo "::error::secret WARPZONE_PUBLISH_TOKEN is not set"; exit 1; }
+          . scripts/libwarpzone.sh
+          WZ="$RUNNER_TEMP/wz"
+          curl -fsSL -o "$WZ" "https://github.com/$LIBWARPZONE_REPO/releases/download/v$LIBWARPZONE_VERSION/wz-$LIBWARPZONE_VERSION-x86_64-unknown-linux-musl"
+          chmod +x "$WZ"
+          WZ="$WZ" scripts/publish.sh "${{ needs.version.outputs.version }}"

@@ -1680,6 +1680,32 @@ void Key_Unbindall_f (void)
 
 /*
 ===================
+CL_PadDefaultBinds
+
+JK2 Warpzone: a controller plays out of the box. Buttons in XInput order (sdl_input.cpp):
+A jump, B crouch, X use, Y use the Force power, LB/RB pick the Force power, BACK scores,
+START the menu (cl_keys), LS walk, RS saber style, LT alt attack, RT attack, d-pad
+left/right weapon, up use item, down next item. Only keys without a binding are set,
+so the player's own bindings stay (run after every config and account switch).
+===================
+*/
+void CL_PadDefaultBinds( void ) {
+	static const struct { int key; const char *cmd; } pad[] = {
+		{ A_JOY0, "+moveup" }, { A_JOY1, "+movedown" }, { A_JOY2, "+use" }, { A_JOY3, "+useforce" },
+		{ A_JOY4, "forceprev" }, { A_JOY5, "forcenext" }, { A_JOY6, "+scores" },
+		{ A_JOY8, "+speed" }, { A_JOY9, "saberAttackCycle" }, { A_JOY11, "+altattack" }, { A_JOY12, "+attack" },
+		{ A_JOY28, "+button2" }, { A_JOY29, "weapnext" }, { A_JOY30, "invnext" }, { A_JOY31, "weapprev" },
+	};
+	for ( size_t i = 0; i < ARRAY_LEN( pad ); i++ ) {
+		const char *b = Key_GetBinding( pad[i].key );
+		if ( !b || !b[0] ) {
+			Key_SetBinding( pad[i].key, pad[i].cmd );
+		}
+	}
+}
+
+/*
+===================
 Key_Bind_f
 ===================
 */
@@ -1872,6 +1898,11 @@ void CL_KeyEvent (int key, qboolean down, int time) {
 	const char	*kb;
 	char		cmd[1024];
 
+	if ( key >> 16 ) {	// JK2 Warpzone: another split screen player's controller (sdl_input.cpp)
+		CL_SeatKeyEvent( key >> 16, key & 0xffff, down, time );
+		return;
+	}
+
 	// update auto-repeat status and BUTTON_ANY status
 	kg.keys[ keynames[key].upper ].down = down;
 	if (down)
@@ -1910,6 +1941,22 @@ void CL_KeyEvent (int key, qboolean down, int time) {
 		}
 
 		Con_ToggleConsole_f ();
+		return;
+	}
+
+	// JK2 Warpzone: a controller's START opens the in-game menu like Esc (in warp mode
+	// the warp menu); watching a replay, START or B ends it and goes back to the list
+	// (XInput order: START is button 7, B button 1)
+	if ( ( key == A_JOY7 || key == A_JOY1 ) && down && cls.state == CA_ACTIVE && !cls.keyCatchers && uivm
+		&& clc.demoplaying ) {
+		Com_DPrintf( "replay ended by the controller\n" );
+		Cvar_Set( "ui_wzOpenMenu", "4" );	// the main menu opens REPLAYS (ui_main.c)
+		S_StopAllSounds();
+		CL_Disconnect_f();	// does not return
+		return;
+	}
+	if ( key == A_JOY7 && down && cls.state == CA_ACTIVE && !cls.keyCatchers && uivm ) {
+		VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_INGAME );
 		return;
 	}
 

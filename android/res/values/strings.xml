@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jedi Outcast</string>
+    <string name="need_files">This game plays from your own copy of Jedi Knight II: Jedi Outcast. Choose its GameData folder (or the base folder in it). Game files sent from your other devices through Warpzone are in Download/Warpzone/jedi-outcast.</string>
+    <string name="choose_folder">Choose the folder</string>
+    <string name="choose_files">Choose the .pk3 files</string>
+    <string name="copying">Copying %1$s … %2$d%%</string>
+    <string name="not_found">No assets0.pk3 there. Choose the GameData or base folder of Jedi Outcast.</string>
+    <string name="failed">Copying failed: %1$s</string>
+    <string name="no_space">Not enough space: %1$d MB more are needed.</string>
+</resources>

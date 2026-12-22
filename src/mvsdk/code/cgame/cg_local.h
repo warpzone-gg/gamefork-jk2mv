@@ -1329,6 +1329,8 @@ typedef struct {
 	int				dmflags;
 	int				teamflags;
 	int				fraglimit;
+	int				bookends;			// Bookends mode (g_bookends)
+	int				bookendsTarget;		// points that end a Bookends round
 	int				duel_fraglimit;
 	int				capturelimit;
 	int				timelimit;

@@ -408,6 +408,21 @@ qboolean	ConsoleCommand( void ) {
 		return qtrue;
 	}
 
+	if (Q_stricmp (cmd, "wz_savestate") == 0) {
+		Svcmd_WzSaveState_f();
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "wz_achtest") == 0) {	// test aid: wz_achtest <client> <achievement id>
+		WZ_AchTest_f();
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "wz_ai") == 0) {
+		Svcmd_WzAi_f();
+		return qtrue;
+	}
+
 	if (Q_stricmp (cmd, "addbot") == 0) {
 		Svcmd_AddBot_f();
 		return qtrue;

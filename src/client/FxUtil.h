@@ -11,6 +11,7 @@ bool	FX_Free( void );	// ditches all active effects;
 int		FX_Init( void );	// called in CG_Init to purge the fx system.
 void	FX_Add( void );		// called every cgame frame to add all fx into the scene.
 void	FX_Stop( void );	// ditches all active effects without touching the templates.
+void	FX_SeatSwitch( int from, int to );	// JK2 Warpzone split screen: the seat's own effects
 
 bool	FX_ActiveFx(void);	// returns whether there are any active or scheduled effects
 

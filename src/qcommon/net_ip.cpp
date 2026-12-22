@@ -414,6 +414,10 @@ static SOCKET NET_IPSocket( const char *net_interface, int port, int *err ) {
 		Com_Printf( "WARNING: NET_IPSocket: socket: %s\n", NET_ErrorString() );
 		return newsocket;
 	}
+#ifdef _WIN32
+	// JK2 Warpzone: a game started for a warp switch must not inherit the server port
+	SetHandleInformation( (HANDLE)newsocket, HANDLE_FLAG_INHERIT, 0 );
+#endif
 
 #if defined(__GNUC__) && !defined(__MINGW32__)
 	// GLIBC FD_SET macro can not be used with fd equal or greater
@@ -1045,6 +1049,13 @@ void NET_Sleep(int msec) {
 
 	if (msec < 0)
 		msec = 0;
+
+	// Warpzone packets arrive on the library's threads: poll them often
+	if (WZ_Active()) {
+		WZ_Frame();
+		if (msec > 1)
+			msec = 1;
+	}
 
 	FD_ZERO(&fdset);
 	if (ip_socket != INVALID_SOCKET) {

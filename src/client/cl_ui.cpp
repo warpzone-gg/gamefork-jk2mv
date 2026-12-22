@@ -1077,8 +1077,14 @@ intptr_t CL_UISystemCalls(intptr_t *args) {
 		return botlib_export->PC_LoadSourceHandle( VMAS(1) );
 	case UI_PC_FREE_SOURCE:
 		return botlib_export->PC_FreeSourceHandle( args[1] );
-	case UI_PC_READ_TOKEN:
-		return botlib_export->PC_ReadTokenHandle( args[1], VMAV(2, pc_token_t) );
+	case UI_PC_READ_TOKEN: {
+		int r = botlib_export->PC_ReadTokenHandle( args[1], VMAV(2, pc_token_t) );
+		pc_token_t *tok = VMAV(2, pc_token_t);
+		if ( r && tok->type == TT_STRING ) {
+			WZ_TrToken( tok->string, sizeof( tok->string ) );	// JK2 Warpzone: our menus in the player's language
+		}
+		return r;
+	}
 	case UI_PC_SOURCE_FILE_AND_LINE:
 		return botlib_export->PC_SourceFileAndLine( args[1], VMAP(2, char, MAX_QPATH), VMAV(3, int) );
 	case UI_PC_LOAD_GLOBAL_DEFINES:

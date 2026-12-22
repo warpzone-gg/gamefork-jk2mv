@@ -496,6 +496,10 @@ rescan:
 	cmd = Cmd_Argv(0);
 
 	if ( !strcmp( cmd, "disconnect" ) ) {
+		if ( CL_SeatCurrent() ) {	// JK2 Warpzone: a split screen player was dropped, not the game
+			CL_SeatDropped( "disconnected" );
+			return qfalse;
+		}
 		Com_Error (ERR_SERVERDISCONNECT, "%s", SP_GetStringTextString("SVINGAME_SERVER_DISCONNECTED"));//"Server disconnected");
 	}
 
@@ -524,6 +528,15 @@ rescan:
 		goto rescan;
 	}
 
+	// JK2 Warpzone: the game says this player earned an achievement (g_wzach.c);
+	// watching a replay earns nothing
+	if ( !strcmp( cmd, "wzach" ) ) {
+		if ( !clc.demoplaying && !CL_SeatCurrent() ) {	// split screen: seat 1's account only (one account per machine yet)
+			WZ_Achievement( Cmd_Argv( 1 ) );
+		}
+		return qfalse;
+	}
+
 	if ( !strcmp( cmd, "cs" ) ) {
 		CL_ConfigstringModified();
 		// reparse the string, because CL_ConfigstringModified may have done another Cmd_TokenizeString()
@@ -537,7 +550,7 @@ rescan:
 		Con_ClearNotify();
 		Com_Memset( cl.cmds, 0, sizeof( cl.cmds ) );
 	
-		if (cl_autoDemo->integer && !clc.demoplaying ) {
+		if (demoAutoEnabled() && !clc.demoplaying ) {
 			demoAutoComplete();
 			demoAutoRecord();
 		}
@@ -595,6 +608,17 @@ CL_ShutdonwCGame
 ====================
 */
 void CL_ShutdownCGame( void ) {
+	if ( CL_SeatCurrent() ) {	// JK2 Warpzone: a split screen player's cgame, the game's state stays
+		cls.cgameStarted = qfalse;
+		if ( cgvm ) {
+			VM_Call( cgvm, CG_SHUTDOWN );
+			VM_Free( cgvm );
+			cgvm = NULL;
+		}
+		return;
+	}
+	// the other split screen players' cgames go first (their effects use the shared templates)
+	CL_SplitShutdownCGames();
 	cls.keyCatchers &= ~KEYCATCH_CGAME;
 	cls.cgameStarted = qfalse;
 	if ( !cgvm ) {
@@ -609,7 +633,7 @@ void CL_ShutdownCGame( void ) {
 	ClReadProf().ShowTotals();
 #endif
 
-	if (cl_autoDemo->integer && !clc.demoplaying) {
+	if (demoAutoEnabled() && !clc.demoplaying) {
 		demoAutoComplete();
 	}
 }
@@ -678,6 +702,36 @@ intptr_t CL_CgameSystemCalls(intptr_t *args) {
 
 	// set cgame ghoul2 context
 	RicksCrazyOnServer = false;
+
+	// JK2 Warpzone split screen: the other players' cgames are silent (seat 1 is the
+	// listener), leave the world, the menus and the shared systems to seat 1's cgame
+	if ( CL_SeatCurrent() ) {
+		switch ( args[0] ) {
+		case CG_S_MUTESOUND: case CG_S_STARTSOUND: case CG_S_STARTLOCALSOUND: case CG_S_CLEARLOOPINGSOUNDS:
+		case CG_S_ADDLOOPINGSOUND: case CG_S_ADDREALLOOPINGSOUND: case CG_S_STOPLOOPINGSOUND:
+		case CG_S_UPDATEENTITYPOSITION: case CG_S_RESPATIALIZE: case CG_S_STARTBACKGROUNDTRACK:
+		case CG_S_STOPBACKGROUNDTRACK: case CG_KEY_SETCATCHER: case CG_UPDATESCREEN: case CG_OPENUIMENU:
+		case CG_R_LOADWORLDMAP: case CG_ROFF_CLEAN: case CG_ROFF_UPDATE_ENTITIES: case CG_ROFF_PLAY:
+		case CG_ROFF_PURGE_ENT: case CG_CIN_PLAYCINEMATIC: case CG_CIN_STOPCINEMATIC: case CG_CIN_RUNCINEMATIC:
+		case CG_CIN_DRAWCINEMATIC: case CG_CIN_SETEXTENTS:
+			return 0;
+		case CG_FX_INIT_SYSTEM:	// only this seat's effects; the templates are seat 1's
+			FX_Stop();
+			theFxHelper.ReInit();
+			return qtrue;
+		case CG_FX_FREE_SYSTEM:
+			FX_Stop();
+			return qtrue;
+		case CG_PRINT:	// the same server messages as seat 1's: once in the console is enough
+			Com_DPrintf( "%s", VMAS(1) );
+			return 0;
+		case CG_SENDCONSOLECOMMAND:	// runs as this seat (cl_split.cpp)
+			CL_SeatAddCommand( VMAS(1) );
+			return 0;
+		default:
+			break;
+		}
+	}
 
 	switch( args[0] ) {
 	case CG_PRINT:
@@ -874,6 +928,7 @@ intptr_t CL_CgameSystemCalls(intptr_t *args) {
 		return 0;
 	case CG_GETGLCONFIG:
 		CL_GetVMGLConfig(VMAV(1, vmglconfig_t));
+		CL_SplitGLConfig(VMAV(1, vmglconfig_t));	// JK2 Warpzone: a split screen player's part of the window
 		return 0;
 	case CG_GETGAMESTATE:
 		CL_GetGameState( VMAV(1, gameState_t) );
@@ -1366,7 +1421,11 @@ void CL_InitCGame( void ) {
 	else {
 		interpret = (vmInterpret_t)(int)Cvar_VariableValue( "vm_cgame" );
 	}
-	cgvm = VM_Create( "cgame", qfalse, CL_CgameSystemCalls, interpret );
+	if ( CL_SeatCurrent() ) {	// JK2 Warpzone: a split screen player's own instance of the cgame bytecode
+		cgvm = VM_Create( va( "cgame#%i", CL_SeatCurrent() + 1 ), qfalse, CL_CgameSystemCalls, VMI_COMPILED );
+	} else {
+		cgvm = VM_Create( "cgame", qfalse, CL_CgameSystemCalls, interpret );
+	}
 	if ( !cgvm ) {
 		Com_Error( ERR_DROP, "VM_Create on cgame failed" );
 	}
@@ -1387,7 +1446,7 @@ void CL_InitCGame( void ) {
 		VM_Call(cgvm, MVAPI_AFTER_INIT);
 	}
 	
-	demoAutoInit();
+	if ( !CL_SeatCurrent() ) demoAutoInit();
 
 	// we will send a usercmd this frame, which
 	// will cause the server to send us the first snapshot
@@ -1403,6 +1462,7 @@ void CL_InitCGame( void ) {
 
 	// make sure everything is paged in
 //	if (!Sys_LowPhysicalMemory())
+	if ( !CL_SeatCurrent() )
 	{
 		Com_TouchMemory();
 	}

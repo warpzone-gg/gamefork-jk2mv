@@ -230,6 +230,14 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags, qboole
 			return var; // Return the var. Other functions make sure the VM can't alter it
 		}
 
+		// JK2 Warpzone: the account that set it plays no more (Cvar_ResetAccountVars)
+		if ( var->flags & CVAR_WZ_UNSET ) {
+			var->flags &= ~CVAR_WZ_UNSET;
+			if ( !var->string[0] && var_value[0] && !( flags & CVAR_USER_CREATED ) ) {
+				Cvar_Set2( var_name, var_value, qtrue );
+			}
+		}
+
 		// if the C code is now specifying a variable that the user already
 		// set a value for, take the new value as the reset value
 		if ( ( var->flags & CVAR_USER_CREATED ) && !( flags & CVAR_USER_CREATED )
@@ -820,6 +828,28 @@ void Cvar_Reset_f( void ) {
 
 /*
 ============
+Cvar_ResetAccountVars
+
+JK2 Warpzone: another Warpzone account plays now; its options replace these
+============
+*/
+void Cvar_ResetAccountVars( void ) {
+	cvar_t	*var;
+	for (var = cvar_vars ; var ; var = var->next) {
+		if (!(var->flags & CVAR_ARCHIVE) || (var->flags & CVAR_ROM) || WZ_IsMachineCvar(var->name)) continue;
+		if (var->flags & CVAR_USER_CREATED) {
+			// set from the old account's file only (a module's cvar while that module is not loaded):
+			// no default known yet; empty and unsaved until the module registers it
+			Cvar_Set2(var->name, "", qtrue);
+			var->flags = (var->flags | CVAR_WZ_UNSET) & ~CVAR_ARCHIVE;
+		} else if (var->resetString) {
+			Cvar_Set2(var->name, var->resetString, qtrue);
+		}
+	}
+}
+
+/*
+============
 Cvar_WriteVariables
 
 Appends lines containing "set variable value" for all variables
@@ -834,7 +864,7 @@ static int QDECL Cvar_CvarCmp(const void *p1, const void *p2) {
 	return strcmp( (*e1)->name, (*e2)->name );
 }
 
-void Cvar_WriteVariables( fileHandle_t f, qboolean locals ) {
+void Cvar_WriteVariables( fileHandle_t f, qboolean locals, int machine ) {
 	cvar_t	*var;
 	char	buffer[1024];
 	cvar_t *sortedCvars[MAX_CVARS];
@@ -843,7 +873,8 @@ void Cvar_WriteVariables( fileHandle_t f, qboolean locals ) {
 	int numSorted = 0;
 	for (var = cvar_vars ; var ; var = var->next) {
 		if((var->flags & CVAR_ARCHIVE) &&
-				( ( locals && !(var->flags & CVAR_GLOBAL) ) || ( !locals && (var->flags & CVAR_GLOBAL) ) ) ) {
+				( ( locals && !(var->flags & CVAR_GLOBAL) ) || ( !locals && (var->flags & CVAR_GLOBAL) ) ) &&
+				( machine < 0 || (machine > 0) == (WZ_IsMachineCvar(var->name) != qfalse) ) ) {
 			sortedCvars[numSorted++] = var;
 		}
 	}

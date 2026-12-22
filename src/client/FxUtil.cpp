@@ -30,6 +30,36 @@ int				drawnFx;
 qboolean		fxInitialized = qfalse;
 
 //-------------------------
+// FX_SeatSwitch
+//
+// JK2 Warpzone split screen: every seat's cgame has effects of its own (the
+// templates are shared); CL_SeatSwitch keeps the other seats' ones here
+//-------------------------
+#define FX_SEATS 4
+static SEffectList	seatEffectList[FX_SEATS][MAX_EFFECTS];
+static int			seatNextValid[FX_SEATS];
+static int			seatActiveFx[FX_SEATS];
+static SFxHelper	seatFxHelper[FX_SEATS];
+
+void FX_SeatSwitch( int from, int to )
+{
+	if ( from == to || from < 0 || to < 0 || from >= FX_SEATS || to >= FX_SEATS ) {
+		return;
+	}
+	memcpy( seatEffectList[from], effectList, sizeof( effectList ) );
+	seatNextValid[from] = (int)( nextValidEffect ? nextValidEffect - effectList : 0 );
+	seatActiveFx[from] = activeFx;
+	seatFxHelper[from] = theFxHelper;
+
+	memcpy( effectList, seatEffectList[to], sizeof( effectList ) );
+	nextValidEffect = &effectList[seatNextValid[to]];
+	activeFx = seatActiveFx[to];
+	theFxHelper = seatFxHelper[to];
+
+	theFxScheduler.SeatSwitch( from, to );
+}
+
+//-------------------------
 // FX_Free
 //
 // Frees all FX

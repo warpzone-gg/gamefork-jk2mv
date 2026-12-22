@@ -1,0 +1,196 @@
+# Warpzone descriptor for JK2 Warpzone (hosted releases on warpzone.gg).
+# The release workflow sends it with every release (wz publish).
+id = "jedi-outcast"
+name = "Jedi Knight II: Jedi Outcast"
+steamgriddb = 17172
+tagline = "Lightsaber duels online with humans and bots, split screen for four, and the new Bookends mode"
+description = """
+Jedi Knight II: Jedi Outcast multiplayer, rebuilt on a modern engine and played from your own copy, with online play through Warpzone.
+
+Up to four players on one screen: split screen with a controller each, in your own games and in Warpzone rooms.
+
+New: the Bookends mode. The first and the final kill of every round must be a human player; bots are fine in between. A wrong kill, or falling to -3 points, loses the round. The scoreboard counts the rounds each player has won.
+
+On Android phones and tablets it plays with touch controls (or a controller). It asks once for the game's files: choose the GameData folder, for example one sent from your computer with "Send to my other devices".
+
+You need your own copy of Jedi Outcast (Steam or GOG): the game reads its GameData folder. No game data is included. Not affiliated with Lucasfilm, LucasArts, Disney, Raven Software or Activision."""
+accent = "#2f7de1"
+motif = "arena"
+tier = 2
+local_players = 4
+status = "preview"
+requires = "Your own Star Wars Jedi Knight II: Jedi Outcast (Steam or GOG)"
+
+[install]
+hosted = true
+prerelease = true
+unpack = "extract"
+assets = { linux = "jedi-outcast-*-linux-x86_64.tar.gz", deck = "jedi-outcast-*-linux-x86_64.tar.gz", windows = "jedi-outcast-*-windows-x64.zip", macos = "jedi-outcast-*-macos-universal.tar.gz", android = "jedi-outcast-*-android.apk" }
+
+[launch]
+exec = { linux = "jedi-outcast/jedi-outcast", deck = "jedi-outcast/jedi-outcast", windows = "jedi-outcast/jk2mvmp.exe", macos = "jedi-outcast/jk2mvmp.app/Contents/MacOS/jk2mvmp", android = "gg.warpzone.jedioutcast" }
+args = []
+join = ["--warpzone-join", "{room}"]
+host = ["--warpzone-host"]
+
+[rooms]
+max_players = 16
+presets = [{ id = "bookends", label = "Bookends" }, { id = "ffa", label = "free-for-all" }]
+display = [{ key = "mode", label = "Mode" }, { key = "map", label = "Map" }]
+
+# Ranked (WARPZONE menu: RANKED DUEL / RANKED BOOKENDS): the stronger player hosts the match.
+[[ladder]]
+id = "duel"
+title = "Duel"
+teams = 2
+team_size = 1
+
+[[ladder]]
+id = "bookends"
+title = "Bookends (rounds won)"
+teams = 2
+team_size = 1
+
+# Mods: an archive laid out like base/ (pk3 files and/or loose maps/, models/ ...),
+# unpacked and loaded after the game's own files (a mod adds, never replaces).
+[mods]
+categories = [
+  { id = "map", label = "Maps", description = "New maps (maps/*.bsp with their .arena file), usually as a pk3" },
+  { id = "model", label = "Player models", description = "Player models and skins (models/players/<name>/), usually as a pk3" },
+]
+max_size_mb = 200
+contains_code = false
+install = "extract"
+loads_active = true
+
+# The game reads WARPZONE_DATA_JK2 (the GameData folder, or the game's folder that holds it).
+[[data]]
+id = "jk2"
+label = "Jedi Outcast game data (GameData/base/assets0.pk3)"
+description = "The GameData folder of your own Jedi Knight II: Jedi Outcast (Steam installs it in steamapps/common/Jedi Outcast)."
+files = ["base/assets0.pk3"]
+# What Send to my other devices / copy_to copies (Warpzone 0.3.28): the paks of
+# base/ (assets0-5 and any maps the player added), not the binaries or the rest.
+copy = ["base/*.pk3"]
+steam = ["Jedi Outcast"]
+gog = ["Star Wars Jedi Knight II - Jedi Outcast", "Star Wars - Jedi Knight II - Jedi Outcast"]
+buy = [{ label = "Steam", url = "https://store.steampowered.com/app/6030/" }, { label = "GOG.com", url = "https://www.gog.com/game/star_wars_jedi_knight_ii_jedi_outcast" }]
+
+[features]
+singleplayer = true
+bots = true
+local_players = 4               # split screen, one controller each (keyboard and mouse play the first)
+local_modes = ["split"]
+online_players = 16
+online_native = true
+offline = true
+input = ["keyboard", "mouse", "controller", "touch"]   # a controller plays menus, the Warpzone pages and the game (twin stick); Android: touch controls (move stick, look, buttons; menus by tapping)
+glyphs = true                   # Xbox (and PlayStation, Nintendo) glyphs in menus and hints while a controller is used
+accounts_per_seat = false
+sync = ["settings"]              # options and key bindings follow the Warpzone account (not the machine's display, sound, input devices)
+warp = true
+resilient = true                # join a running match any time; a bot takes the seat of a player who leaves (their name and score) until they come back
+ladder = true                   # duel and Bookends queues (Bookends: rounds won decide)
+leaderboards = "n/a"            # the ladder (roadmap) covers it
+archon = "n/a"
+view_toggle = "n/a"             # every player has their own view
+bot_training = "n/a"            # Q3-style bots are scripted
+achievements = true            # 11 of our own, per player, offline too; toast in game
+friends = true                  # FRIENDS page: friend list, presence, join a friend, add by code; friends-only rooms
+spectators = true               # WATCH (Warpzone menu) or the launcher's Watch: the engine's spectator mode, live; hosts choose who may watch
+replays = true                 # every match recorded as an engine demo, REPLAYS page (Warpzone menu)
+replay_resume = "n/a"           # demos are not resumable
+mods = true                     # maps and player models from the mod archive (launcher Mods page or wz_mod_add); rooms carry their mod set, guests get it before connecting
+coop_campaign = "n/a"
+translations = ["en", "de", "fr", "es", "zh-Hans", "ru"]   # our own UI text; the original's text stays in the languages of the player's copy
+
+# --- achievements (tools/i18n.py writes this block)
+
+[[achievements]]
+id = "first-kill"
+points = 5
+scope = "player"
+icon = "achievements/first-kill.png"
+name = { en = "First Blood", de = "Erster Treffer", fr = "Premier sang", es = "Primera sangre", "zh-Hans" = "第一滴血", ru = "Первая кровь" }
+description = { en = "Defeat an opponent.", de = "Besiege einen Gegner.", fr = "Bats un adversaire.", es = "Derrota a un rival.", "zh-Hans" = "击败一名对手。", ru = "Победите соперника." }
+
+[[achievements]]
+id = "saber-throw"
+points = 15
+scope = "player"
+icon = "achievements/saber-throw.png"
+name = { en = "Boomerang", de = "Bumerang", fr = "Boomerang", es = "Bumerán", "zh-Hans" = "回旋镖", ru = "Бумеранг" }
+description = { en = "Defeat an opponent with a thrown lightsaber.", de = "Besiege einen Gegner mit einem geworfenen Lichtschwert.", fr = "Bats un adversaire avec un sabre laser lancé.", es = "Derrota a un rival con un sable de luz lanzado.", "zh-Hans" = "用投掷出的光剑击败一名对手。", ru = "Победите соперника брошенным световым мечом." }
+
+[[achievements]]
+id = "lightning"
+points = 15
+scope = "player"
+icon = "achievements/lightning.png"
+name = { en = "Unlimited Power", de = "Unbegrenzte Macht", fr = "Puissance illimitée", es = "Poder ilimitado", "zh-Hans" = "无限力量", ru = "Безграничная мощь" }
+description = { en = "Defeat an opponent with Force Lightning.", de = "Besiege einen Gegner mit Machtblitzen.", fr = "Bats un adversaire avec l'éclair de Force.", es = "Derrota a un rival con el rayo de la Fuerza.", "zh-Hans" = "用原力闪电击败一名对手。", ru = "Победите соперника молнией Силы." }
+
+[[achievements]]
+id = "spree"
+points = 20
+scope = "player"
+icon = "achievements/spree.png"
+name = { en = "Unstoppable", de = "Unaufhaltsam", fr = "Inarrêtable", es = "Imparable", "zh-Hans" = "势不可挡", ru = "Неудержимый" }
+description = { en = "Defeat five opponents in a row without dying.", de = "Besiege fünf Gegner hintereinander, ohne zu sterben.", fr = "Bats cinq adversaires d'affilée sans mourir.", es = "Derrota a cinco rivales seguidos sin morir.", "zh-Hans" = "不死连续击败五名对手。", ru = "Победите пятерых соперников подряд, не погибнув." }
+
+[[achievements]]
+id = "match-win"
+points = 20
+scope = "player"
+icon = "achievements/match-win.png"
+name = { en = "Champion", de = "Champion", fr = "Champion", es = "Campeón", "zh-Hans" = "冠军", ru = "Чемпион" }
+description = { en = "Finish a match in first place.", de = "Beende eine Partie auf dem ersten Platz.", fr = "Termine une partie à la première place.", es = "Termina una partida en primer lugar.", "zh-Hans" = "以第一名结束一场比赛。", ru = "Завершите матч на первом месте." }
+
+[[achievements]]
+id = "bookends-round"
+points = 10
+scope = "player"
+icon = "achievements/bookends-round.png"
+name = { en = "Bookends", de = "Bookends", fr = "Bookends", es = "Bookends", "zh-Hans" = "Bookends", ru = "Bookends" }
+description = { en = "Win a Bookends round.", de = "Gewinne eine Bookends-Runde.", fr = "Gagne une manche Bookends.", es = "Gana una ronda de Bookends.", "zh-Hans" = "赢得一轮 Bookends。", ru = "Выиграйте раунд Bookends." }
+
+[[achievements]]
+id = "hat-trick"
+points = 25
+scope = "player"
+icon = "achievements/hat-trick.png"
+name = { en = "Hat Trick", de = "Hattrick", fr = "Coup du chapeau", es = "Triplete", "zh-Hans" = "帽子戏法", ru = "Хет-трик" }
+description = { en = "Win three Bookends rounds.", de = "Gewinne drei Bookends-Runden.", fr = "Gagne trois manches Bookends.", es = "Gana tres rondas de Bookends.", "zh-Hans" = "赢得三轮 Bookends。", ru = "Выиграйте три раунда Bookends." }
+
+[[achievements]]
+id = "duelist"
+points = 15
+scope = "player"
+icon = "achievements/duelist.png"
+name = { en = "Duelist", de = "Duellant", fr = "Duelliste", es = "Duelista", "zh-Hans" = "决斗者", ru = "Дуэлянт" }
+description = { en = "Win a duel.", de = "Gewinne ein Duell.", fr = "Gagne un duel.", es = "Gana un duelo.", "zh-Hans" = "赢得一场决斗。", ru = "Победите в дуэли." }
+
+[[achievements]]
+id = "flag-capture"
+points = 15
+scope = "player"
+icon = "achievements/flag-capture.png"
+name = { en = "Flag Runner", de = "Fahnenträger", fr = "Porte-drapeau", es = "Portador de bandera", "zh-Hans" = "夺旗手", ru = "Знаменосец" }
+description = { en = "Capture the enemy flag.", de = "Erobere die gegnerische Flagge.", fr = "Capture le drapeau ennemi.", es = "Captura la bandera enemiga.", "zh-Hans" = "夺取敌方旗帜。", ru = "Захватите вражеский флаг." }
+
+[[achievements]]
+id = "together"
+points = 10
+scope = "game"
+icon = "achievements/together.png"
+name = { en = "Not Alone", de = "Nicht allein", fr = "Pas seul", es = "No estás solo", "zh-Hans" = "并肩作战", ru = "Не в одиночку" }
+description = { en = "Finish a match with another human player.", de = "Beende eine Partie mit einem anderen menschlichen Spieler.", fr = "Termine une partie avec un autre joueur humain.", es = "Termina una partida con otro jugador humano.", "zh-Hans" = "与另一名真人玩家完成一场比赛。", ru = "Завершите матч вместе с другим живым игроком." }
+
+[[achievements]]
+id = "push-off"
+points = 15
+scope = "player"
+icon = "achievements/push-off.png"
+name = { en = "Mind the Gap", de = "Vorsicht, Abgrund", fr = "Attention à la marche", es = "Cuidado con el hueco", "zh-Hans" = "小心脚下", ru = "Осторожно, обрыв" }
+description = { en = "Send an opponent to their doom with the Force.", de = "Schick einen Gegner mit der Macht in den Abgrund.", fr = "Envoie un adversaire dans le vide avec la Force.", es = "Manda a un rival al vacío con la Fuerza.", "zh-Hans" = "用原力把对手推下深渊。", ru = "Отправьте соперника в пропасть с помощью Силы." }
+# --- end of achievements

@@ -1145,6 +1145,7 @@ default values.
 #define	CVAR_GLOBAL			0x00002000		// the cvar is going to be written into jk2mvglobal.cfg rather then jk2mvconfig.cfg
 #define CVAR_VM_NOREAD		0x00004000		// the cvar can NOT be read-accessed by the vm modules
 #define CVAR_VM_NOWRITE		0x00008000		// the cvar can NOT be write-accessed by the vm modules
+#define CVAR_WZ_UNSET		0x00010000		// JK2 Warpzone, engine only: emptied by an account switch, the next Cvar_Get gives its default
 
 // nothing outside the Cvar_*() functions should modify these fields!
 typedef struct cvar_s {

@@ -63,9 +63,19 @@ set(AssetsFiles
 	"ui/jk2mp/ingame_setup.menu_patch"
 	"ui/jk2mp/ingame_setup_modoptions.menu"
 	"ui/jk2mp/joinserver.menu_patch"
+	"ui/jk2mp/ingame.menu_patch"
+	"ui/jk2mp/main.menu_patch"
 	"ui/jk2mp/setup.menu_patch"
 	"ui/jk2mv/download_info.menu"
 	"ui/jk2mv/download_popup.menu"
+	"ui/jk2mv/warpswitch.menu"
+	"ui/jk2mv/warpmenu.menu"
+	"ui/jk2mv/warpzone.menu"
+	"ui/jk2mv/warpfriends.menu"
+	"ui/jk2mv/warpreplays.menu"
+
+	"fonts/wz_intl.dat"
+	"fonts/wz_intl.tga"
 
 	"vm/cgame_102.map"
 	"vm/cgame_103.map"
@@ -77,6 +87,14 @@ set(AssetsFiles
 	"vm/ui_103.map"
 	"vm/ui_104.map"
 )
+
+# JK2 Warpzone: controller glyphs and keycaps (scripts/gen-glyphs.sh), our UI text
+# in six languages (tools/i18n.py)
+file(GLOB WzGlyphFiles RELATIVE "${CMAKE_SOURCE_DIR}/assets" "${CMAKE_SOURCE_DIR}/assets/gfx/wz/pad/*/*.tga")
+file(GLOB WzI18nFiles RELATIVE "${CMAKE_SOURCE_DIR}/assets" "${CMAKE_SOURCE_DIR}/assets/wz/i18n/*.ftl")
+# achievement icons for the in-game toast (scripts/gen-achievements.py)
+file(GLOB WzAchFiles RELATIVE "${CMAKE_SOURCE_DIR}/assets" "${CMAKE_SOURCE_DIR}/assets/gfx/wz/ach/*.tga")
+list(APPEND AssetsFiles ${WzGlyphFiles} ${WzI18nFiles} ${WzAchFiles})
 
 source_group("assetsmv" FILES ${AssetsFiles})
 

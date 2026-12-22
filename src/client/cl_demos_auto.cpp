@@ -11,6 +11,22 @@
 
 cvar_t	*cl_autoDemo;
 cvar_t	*cl_autoDemoFormat;
+#ifdef WARPZONE
+// JK2 Warpzone: every match is kept as a replay ("demos/2026-11-21_1830_ffa_bespin"),
+// listed on the REPLAYS page; recordings under WZ_REPLAY_MIN_MS are dropped and only
+// the newest WZ_REPLAYS_KEPT are kept. cl_autoDemo 1 keeps JK2MV's own behaviour.
+cvar_t	*wz_replays;
+#define WZ_REPLAY_MIN_MS	20000
+#define WZ_REPLAYS_KEPT		40
+static int	wzReplayStart;
+#endif
+
+qboolean demoAutoEnabled(void) {
+#ifdef WARPZONE
+	if (wz_replays && wz_replays->integer) return qtrue;
+#endif
+	return (qboolean)(cl_autoDemo && cl_autoDemo->integer);
+}
 
 #define MAX_TIMESTAMPS 256
 #define DEFAULT_NAME "LastDemo/LastDemo_recording"
@@ -162,6 +178,33 @@ qboolean demoFindFreePath(char *path, int size, const char *name) {
 	return qtrue;
 }
 
+#ifdef WARPZONE
+static qboolean wzIsReplayName(const char *d) {
+	return (qboolean)(strlen(d) > 16 && d[4] == '-' && d[7] == '-' && d[10] == '_' && d[15] == '_');
+}
+
+static int wzReplaySort(const void *a, const void *b) {
+	return strcmp(*(const char **)a, *(const char **)b);
+}
+
+// keeps the newest WZ_REPLAYS_KEPT recorded matches
+static void wzReplaysPrune(void) {
+	int n = 0, i, k = 0;
+	const char **list = FS_ListFiles("demos", demoAuto.ext, &n);
+	const char *mine[1024];
+	if (!list) return;
+	for (i = 0; i < n && k < (int)ARRAY_LEN(mine); i++) {
+		if (wzIsReplayName(list[i])) mine[k++] = list[i];
+	}
+	qsort((void *)mine, k, sizeof(mine[0]), wzReplaySort);
+	for (i = 0; i < k - WZ_REPLAYS_KEPT; i++) {
+		FS_HomeRemove(va("demos/%s", mine[i]));
+		Com_DPrintf("Replay removed: %s\n", mine[i]);
+	}
+	FS_FreeFileList(list);
+}
+#endif
+
 void demoAutoSaveLast_f(void) {
 	char	lastDemoPath[MAX_QPATH];
 	char	autoDemoPath[MAX_QPATH];
@@ -201,9 +244,31 @@ void demoAutoComplete(void) {
 	char	currDemoPath[MAX_QPATH];
 	char	lastDemoPath[MAX_QPATH];
 
+	if (!clc.demorecording) {
+		return;
+	}
 	CL_StopRecord_f();
 
 	Com_sprintf(currDemoPath, sizeof(currDemoPath), "demos/%s%s", DEFAULT_NAME, demoAuto.ext);
+
+#ifdef WARPZONE
+	if (!cl_autoDemo->integer && wzIsReplayName(demoAuto.demoName)) {
+		if (Sys_Milliseconds() - wzReplayStart < WZ_REPLAY_MIN_MS) {
+			if (FS_FileExists(currDemoPath)) FS_HomeRemove(currDemoPath);
+			Com_DPrintf("Replay too short, not kept\n");
+			demoAuto.demoName[0] = '\0';
+			return;
+		}
+		if (!demoFindFreePath(lastDemoPath, sizeof(lastDemoPath), demoAuto.demoName) || !FS_Rename(currDemoPath, lastDemoPath)) {
+			Com_Printf(S_COLOR_RED "Replay has failed to save\n");
+		} else {
+			Com_Printf("Replay saved: %s\n", lastDemoPath);
+			wzReplaysPrune();
+		}
+		demoAuto.demoName[0] = '\0';
+		return;
+	}
+#endif
 
 	if (demoAuto.demoName[0]) {
 		if (!demoFindFreePath(lastDemoPath, sizeof(lastDemoPath), demoAuto.demoName)) {
@@ -224,14 +289,28 @@ void demoAutoComplete(void) {
 	}
 }
 
+
 // Dynamically names a demo and sets up the recording
 void demoAutoRecord(void) {
 	//mod resetting allowed in init only
 	Com_Memset(&demoAuto, 0, offsetof(struct demoAuto_s, ext));
+#ifdef WARPZONE
+	if (!cl_autoDemo->integer) {
+		qtime_t ct;
+		const char *map = COM_SkipPath(Info_ValueForKey(cl.gameState.stringData + cl.gameState.stringOffsets[CS_SERVERINFO], "mapname"));
+		Com_RealTime(&ct);
+		Com_sprintf(demoAuto.demoName, sizeof(demoAuto.demoName), "%d-%02d-%02d_%02d%02d_%s",
+			1900 + ct.tm_year, ct.tm_mon + 1, ct.tm_mday, ct.tm_hour, ct.tm_min, map[0] ? map : "match");
+		wzReplayStart = Sys_Milliseconds();
+	}
+#endif
 	Cbuf_AddText(va("record %s\n", DEFAULT_NAME));
 }
 
 void demoAutoInit(void) {
+#ifdef WARPZONE
+	wz_replays = Cvar_Get("wz_replays", "1", CVAR_ARCHIVE | CVAR_GLOBAL);
+#endif
 	memset(&demoAuto, 0, sizeof(demoAuto));
 	Com_sprintf(demoAuto.ext, sizeof(demoAuto.ext), ".dm_%d", MV_GetCurrentProtocol());
 }

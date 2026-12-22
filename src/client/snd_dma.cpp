@@ -1572,12 +1572,16 @@ void S_Activate(qboolean activate)
 
 void S_CheckMuteWhenMinimized(void)
 {
+	static int lastWarpHidden = -1;
+	int warpHidden = WZ_WarpHidden() ? 1 : 0;	// Warpzone: a hidden game is silent
+
 	if (com_minimized->modificationCount +
-		com_unfocused->modificationCount != s_lastMuteModCount)
+		com_unfocused->modificationCount != s_lastMuteModCount || warpHidden != lastWarpHidden)
 	{
-		int disable =
+		int disable = warpHidden ||
 			(com_minimized->integer && s_muteWhenMinimized->integer) ||
 			(com_unfocused->integer && s_muteWhenUnfocused->integer);
+		lastWarpHidden = warpHidden;
 
 		S_Activate((qboolean)!disable);
 

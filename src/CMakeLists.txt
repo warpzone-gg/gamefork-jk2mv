@@ -22,6 +22,21 @@ if (BuildMVMP OR BuildMVDED)
 		set(MVMPDEDLibraries ${MVMPDEDLibraries} ${CMAKE_DL_LIBS})
 	endif()
 
+	# libwarpzone
+	if(BuildWarpzone AND EXISTS "${WarpzoneDir}/lib/libwarpzone.a")
+		set(MVMPDEDIncludeDirs ${MVMPDEDIncludeDirs} "${WarpzoneDir}/include")
+		set(MVMPDEDLibraries ${MVMPDEDLibraries} "${WarpzoneDir}/lib/libwarpzone.a")
+		if(WIN32)
+			set(MVMPDEDLibraries ${MVMPDEDLibraries} kernel32 advapi32 ntdll userenv ws2_32 bcrypt dbghelp)
+		elseif(ANDROID)
+			set(MVMPDEDLibraries ${MVMPDEDLibraries} log dl m)
+		elseif(APPLE)
+			set(MVMPDEDLibraries ${MVMPDEDLibraries} "-framework CoreFoundation" "-framework Security" "-framework SystemConfiguration" iconv m)
+		else()
+			set(MVMPDEDLibraries ${MVMPDEDLibraries} pthread dl m rt util)
+		endif()
+	endif()
+
 	# zlib
 	set(MVMPDEDIncludeDirs ${MVMPDEDIncludeDirs} ${ZLIB_INCLUDE_DIRS})
 	
@@ -154,6 +169,7 @@ if (BuildMVMP OR BuildMVDED)
 		"qcommon/msg.cpp"
 		"qcommon/net_chan.cpp"
 		"qcommon/net_ip.cpp"
+		"qcommon/net_warpzone.cpp"
 		"qcommon/net_http.cpp"
 		"qcommon/q_math.cpp"
 		"qcommon/q_shared.cpp"
@@ -211,7 +227,7 @@ if (BuildMVMP OR BuildMVDED)
 		set(MVMPDEDFiles ${MVMPDEDFiles} ${MVMPDEDWIN32Files})
 	endif()
 
-	if(NOT WIN32)
+	if(NOT WIN32 AND NOT ANDROID)
 		find_package(Backtrace)
 		if(Backtrace_FOUND)
 			set(MVMPDEDIncludeDirs ${MVMPDEDIncludeDirs} ${Backtrace_INCLUDE_DIRS})
@@ -244,6 +260,9 @@ if (BuildMVMP OR BuildMVDED)
 		)
 	endif()
 	
+	if(BuildWarpzone)
+		set(MVMPDEDSysFiles ${MVMPDEDSysFiles} "sys/sys_warpzone.cpp" "sys/sys_warpzone.h")
+	endif()
 	source_group("sys" FILES ${MVMPDEDSysFiles})
 	set(MVMPDEDFiles ${MVMPDEDFiles} ${MVMPDEDSysFiles})
 	
@@ -268,15 +287,24 @@ if (BuildMVMP)
 	# Libraries
 	
 	# OpenGL
-	set(OpenGL_GL_PREFERENCE GLVND)
-	find_package(OpenGL)
-	if(NOT OPENGL_FOUND)
-		message(FATAL_ERROR "OpenGL dev files not found!")
+	if(ANDROID)
+		# Warpzone Android: gl4es turns the renderer's OpenGL 1.x into GLES 2 (scripts/android-deps.sh)
+		set(MVMPIncludeDirs ${MVMPIncludeDirs} "${AndroidDepsDir}/include/gl4es")
+		set(MVMPLibraries ${MVMPLibraries} "${AndroidDepsDir}/lib/libGL.a" EGL android log)
+	else()
+		set(OpenGL_GL_PREFERENCE GLVND)
+		find_package(OpenGL)
+		if(NOT OPENGL_FOUND)
+			message(FATAL_ERROR "OpenGL dev files not found!")
+		endif()
+		set(MVMPIncludeDirs ${MVMPIncludeDirs} ${OPENGL_INCLUDE_DIR})
+		set(MVMPLibraries ${MVMPLibraries} ${OPENGL_LIBRARIES})
 	endif()
-	set(MVMPIncludeDirs ${MVMPIncludeDirs} ${OPENGL_INCLUDE_DIR})
-	set(MVMPLibraries ${MVMPLibraries} ${OPENGL_LIBRARIES})
 
-	if(UseInternalOpenAL)
+	if(ANDROID)
+		set(MVMPIncludeDirs ${MVMPIncludeDirs} "${AndroidDepsDir}/include" "${AndroidDepsDir}/include/SDL2")
+		set(MVMPLibraries ${MVMPLibraries} "${AndroidDepsDir}/lib/libopenal.so" "${AndroidDepsDir}/lib/libSDL2.so")
+	elseif(UseInternalOpenAL)
 		# OpenAL
 		set(MVMPLibraries ${MVMPLibraries}
 			${LIBDir}/OpenAL/lib/${Architecture}/OpenAL32.lib
@@ -294,7 +322,9 @@ if (BuildMVMP)
 	endif()
 	
 	# SDL2
-	if(UseInternalSDL2)
+	if(ANDROID)
+		# above, with OpenAL
+	elseif(UseInternalSDL2)
 		set(MVMPLibraries ${MVMPLibraries}
 			${LIBDir}/SDL2/lib/${Architecture}/SDL2main.lib
 			${LIBDir}/SDL2/lib/${Architecture}/SDL2.lib
@@ -349,6 +379,7 @@ if (BuildMVMP)
 		"client/cl_net_chan.cpp"
 		"client/cl_parse.cpp"
 		"client/cl_scrn.cpp"
+		"client/cl_split.cpp"
 		"client/cl_ui.cpp"
 		"client/snd_dma.cpp"
 		"client/snd_mem.cpp"
@@ -453,11 +484,22 @@ if (BuildMVMP)
 		set(MACOSX_BUNDLE_BUNDLE_NAME ${ProjectName})
 		set(MACOSX_BUNDLE_DISPLAY_NAME ${ProjectName})
 		set(MACOSX_BUNDLE_ICON_FILE "mv.icns")
+		if(BuildWarpzone)
+			set(MACOSX_BUNDLE_BUNDLE_NAME "JK2 Warpzone")
+			set(MACOSX_BUNDLE_DISPLAY_NAME "JK2 Warpzone")
+			set(MACOSX_BUNDLE_GUI_IDENTIFIER "gg.warpzone.jedioutcast")
+			set(MACOSX_BUNDLE_SHORT_VERSION_STRING "${JK2WZ_VERSION}")
+			set(MACOSX_BUNDLE_BUNDLE_VERSION "${JK2WZ_VERSION}")
+		endif()
 		set(MVMPFiles ${MVMPFiles} ${RESDir}/mv.icns)
 
 		add_executable(${MVMP} MACOSX_BUNDLE ${MVMPFiles})
 		set_source_files_properties(${RESDir}/mv.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 		set_target_properties(${MVMP} PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${RESDir}/mv.plist")
+	elseif(ANDROID)
+		# SDLActivity loads libmain.so and calls SDL_main
+		add_library(${MVMP} SHARED ${MVMPFiles} "sys/sys_android.cpp")
+		set_target_properties(${MVMP} PROPERTIES OUTPUT_NAME "main")
 	else()
 		add_executable(${MVMP} ${MVMPFiles})
 	endif()
@@ -492,7 +534,9 @@ if (BuildMVMP)
 	# installation
 	if(MSVC)
 		install(TARGETS ${MVMP} RUNTIME DESTINATION ".")
-		install(FILES $<TARGET_PDB_FILE:${MVMP}> DESTINATION "." OPTIONAL)
+		if(MSVC)
+			install(FILES $<TARGET_PDB_FILE:${MVMP}> DESTINATION "." OPTIONAL)
+		endif()
 		install(FILES "${LIBDir}/OpenAL/bin/${Architecture}/OpenAL32.dll" DESTINATION ".")
 		install(FILES "${LIBDir}/SDL2/bin/${Architecture}/SDL2.dll" DESTINATION ".")
 		if(NOT BuildPortableVersion)
@@ -524,7 +568,7 @@ if (BuildMVMP)
 	# jk2mvmenu and assetsmv are required to run JK2MV
 	add_dependencies(${MVMP} ${MVMENU} assetsmv)
 
-	if(BuildMVSDK)
+	if(BuildMVSDK AND TARGET assetsmv2)
 		add_dependencies(${MVMP} assetsmv2)
 	endif()
 
@@ -554,6 +598,7 @@ if (BuildMVMP)
 		"mvsdk/code/ui/ui_gameinfo.c"
 		"mvsdk/code/ui/ui_shared.c"
 		"mvsdk/code/ui/ui_multiversion.c"
+		"mvsdk/code/ui/ui_wzmenu.c"
 
 		"mvsdk/code/game/bg_misc.c"
 		"mvsdk/code/game/bg_weapons.c"
@@ -590,7 +635,9 @@ if (BuildMVMP)
 	else()
 		if(WIN32)
 			install(TARGETS ${MVMENU} RUNTIME DESTINATION ".")
-			install(FILES $<TARGET_PDB_FILE:${MVMENU}> DESTINATION "." OPTIONAL)
+			if(MSVC)
+				install(FILES $<TARGET_PDB_FILE:${MVMENU}> DESTINATION "." OPTIONAL)
+			endif()
 		elseif(APPLE)
 			install(TARGETS ${MVMENU} LIBRARY DESTINATION "${MVMP}.app/Contents/MacOS")
 		else()
@@ -635,7 +682,7 @@ if (BuildMVDED)
 
 	add_dependencies(${MVDED} assetsmv)
 
-	if(BuildMVSDK)
+	if(BuildMVSDK AND TARGET assetsmv2)
 		add_dependencies(${MVDED} assetsmv2)
 	endif()
 
@@ -643,7 +690,9 @@ if (BuildMVDED)
 	if(WIN32 OR APPLE OR BuildPortableVersion)
 		install(TARGETS ${MVDED} RUNTIME DESTINATION ".")
 		if (WIN32)
-			install(FILES $<TARGET_PDB_FILE:${MVDED}> DESTINATION "." OPTIONAL)
+			if(MSVC)
+				install(FILES $<TARGET_PDB_FILE:${MVDED}> DESTINATION "." OPTIONAL)
+			endif()
 		endif()
 	else()
 		install(TARGETS ${MVDED} RUNTIME DESTINATION "bin")

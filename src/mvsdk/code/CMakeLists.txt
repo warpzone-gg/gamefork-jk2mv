@@ -74,6 +74,11 @@ if(BuildQVMs)
 		WORKING_DIRECTORY
 			"${CMAKE_CURRENT_BINARY_DIR}/vm_build"
 
+		BYPRODUCTS
+			"${CMAKE_CURRENT_BINARY_DIR}/vm/jk2mpgame.qvm"
+			"${CMAKE_CURRENT_BINARY_DIR}/vm/cgame.qvm"
+			"${CMAKE_CURRENT_BINARY_DIR}/vm/ui.qvm"
+
 		DEPENDS
 			${LCC} ${CPP} ${RCC} ${ASM}
 	)
@@ -108,7 +113,8 @@ if(BuildQVMs)
 		add_zip_command(${CMAKE_CURRENT_BINARY_DIR}/assetsmv2.pk3 ${OUTFILE}
 			DIR "${CMAKE_CURRENT_BINARY_DIR}"
 			FILES "${AssetsFiles}"
-			DEPENDS qvms
+			# Warpzone: depend on the files too, so changed QVMs repack the pk3
+			DEPENDS qvms "${CMAKE_CURRENT_BINARY_DIR}/vm/jk2mpgame.qvm" "${CMAKE_CURRENT_BINARY_DIR}/vm/cgame.qvm" "${CMAKE_CURRENT_BINARY_DIR}/vm/ui.qvm"
 		)
 
 		add_custom_target(assetsmv2 DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/assetsmv2.pk3")

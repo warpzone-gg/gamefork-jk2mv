@@ -232,6 +232,7 @@ typedef struct searchpath_s {
 	directory_t	*dir;
 } searchpath_t;
 
+static	searchpath_t	*fs_wzMods;		// JK2 Warpzone: from here to the end, the search paths of mods
 static	char		fs_gamedir[MAX_OSPATH];	// this will be a single file name with no separators
 static	cvar_t		*fs_debug;
 static	cvar_t		*fs_homepath;
@@ -476,6 +477,11 @@ static void FS_ReplaceSeparators( char *path ) {
 			*s = PATH_SEP;
 		}
 	}
+}
+
+// JK2 Warpzone: the game folder ("base" or the mod's)
+const char *FS_CurrentGameDir( void ) {
+	return fs_gamedir[0] ? fs_gamedir : BASEGAME;
 }
 
 /*
@@ -3406,6 +3412,7 @@ void FS_Shutdown( qboolean closemfp, qboolean keepModuleFiles ) {
 
 	// any FS_ calls will now be an error until reinitialized
 	fs_searchpaths = NULL;
+	fs_wzMods = NULL;
 
 	Cmd_RemoveCommand( "path" );
 	Cmd_RemoveCommand( "dir" );
@@ -3421,6 +3428,79 @@ void FS_Shutdown( qboolean closemfp, qboolean keepModuleFiles ) {
 FS_Startup
 ================
 */
+/*
+================
+FS_AddWarpzoneMods
+
+Every mod is an unpacked directory (descriptor [mods] install = "extract") laid
+out like base/: pk3 files and/or loose maps/, models/ ... The search paths from
+fs_wzMods to the end of the list are the mods'.
+================
+*/
+static void FS_AddWarpzoneMods( void ) {
+	static char paths[32][MAX_OSPATH];
+	int n, i;
+
+	fs_wzMods = NULL;
+	n = WZ_ModPaths( paths, 32 );
+	for ( i = n - 1; i >= 0; i-- ) {	// load order: the first loads first, later ones win
+		char parent[MAX_OSPATH];
+		char *sep;
+		Q_strncpyz( parent, paths[i], sizeof( parent ) );
+		sep = strrchr( parent, PATH_SEP );
+#ifdef _WIN32
+		if ( !sep ) sep = strrchr( parent, '/' );
+#endif
+		if ( !sep || !sep[1] ) continue;
+		*sep = 0;
+		Com_Printf( "Warpzone mod: %s\n", paths[i] );
+		FS_AddGameDirectory( parent, sep + 1 );
+	}
+	if ( n > 0 ) fs_wzMods = fs_searchpaths;
+}
+
+static qboolean Q_strcat_fits( char *list, int size, const char *map ) {
+	int len = (int)strlen( list ), n = (int)strlen( map );
+	if ( !n || len + n + 2 > size ) return qfalse;
+	memcpy( list + len, map, n );
+	list[len + n] = '\n';
+	list[len + n + 1] = 0;
+	return qtrue;
+}
+
+// the maps (maps/<name>.bsp) the Warpzone mods bring
+int FS_WzModMaps( char *list, int size ) {
+	searchpath_t *sp;
+	int count = 0, i;
+
+	if ( size > 0 ) list[0] = 0;
+	for ( sp = fs_wzMods; sp; sp = sp->next ) {
+		if ( sp->pack ) {
+			for ( i = 0; i < sp->pack->numfiles; i++ ) {
+				const char *name = sp->pack->buildBuffer[i].name;
+				char map[MAX_QPATH];
+				int len = (int)strlen( name );
+				if ( Q_stricmpn( name, "maps/", 5 ) || len < 10 || Q_stricmp( name + len - 4, ".bsp" ) ) continue;
+				if ( strchr( name + 5, '/' ) ) continue;
+				Q_strncpyz( map, name + 5, sizeof( map ) );
+				map[strlen( map ) - 4] = 0;
+				if ( Q_strcat_fits( list, size, map ) ) { count++; }
+			}
+		} else if ( sp->dir ) {
+			int num;
+			const char **files = Sys_ListFiles( FS_BuildOSPath( sp->dir->path, sp->dir->gamedir, "maps" ), ".bsp", NULL, &num, qfalse );
+			for ( i = 0; i < num; i++ ) {
+				char map[MAX_QPATH];
+				Q_strncpyz( map, files[i], sizeof( map ) );
+				if ( strlen( map ) > 4 ) map[strlen( map ) - 4] = 0;
+				if ( Q_strcat_fits( list, size, map ) ) { count++; }
+			}
+			Sys_FreeFileList( files );
+		}
+	}
+	return count;
+}
+
 static void FS_Startup( const char *gameName ) {
 	const char *assetsPath;
 	const char *assetsPathJKA;
@@ -3465,6 +3545,11 @@ static void FS_Startup( const char *gameName ) {
 #endif
 		return;
 	}
+
+	// JK2 Warpzone: mods from the Warpzone mod archive (maps, player models), the
+	// active set the launcher or wz_mod_add installed. Added first, so they come last
+	// in the search order: a mod adds files, it never replaces the game's own.
+	FS_AddWarpzoneMods();
 
 	// Try to load JKA assets if a path has been specified
 	if ( fs_loadjka->integer && fs_basejka->string[0] ) {
@@ -4044,7 +4129,9 @@ void FS_Restart2( int checksumFeed, qboolean inPlace ) {
 #ifdef DEDICATED
 			Cbuf_AddText ("exec jk2mvserver.cfg\n");
 #else
+			WZ_AccountsMigrate();
 			Cbuf_AddText ("exec jk2mvconfig.cfg\n");
+			if (WZ_AccountConfigPath()) Cbuf_AddText("wz_execaccount\n");
 #endif
 		}
 	}

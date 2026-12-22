@@ -734,6 +734,21 @@ void _UI_Refresh( int realtime )
 	static int	previousTimes[UI_FPS_FRAMES];
 	static int nextRefresh;
 
+	// JK2 Warpzone: "set ui_wzOpenMenu 1" opens the Warpzone menu (scripts, tests)
+	// "set ui_wzOpenMenu 2" opens the switch-game list (in game too, once the UI runs), 3 FRIENDS
+	if ( trap_Cvar_VariableValue( "ui_wzOpenMenu" ) == 2 ) {
+		trap_Cvar_Set( "ui_wzOpenMenu", "0" );
+		trap_Key_SetCatcher( KEYCATCH_UI );
+		Menus_ActivateByName( "warpSwitchMenu" );
+	} else if ( isMainMenu && trap_Cvar_VariableValue( "ui_wzOpenMenu" ) != 0 ) {
+		// 3: the FRIENDS page, 4: REPLAYS
+		int which = (int)trap_Cvar_VariableValue( "ui_wzOpenMenu" );
+		trap_Cvar_Set( "ui_wzOpenMenu", "0" );
+		trap_Key_SetCatcher( KEYCATCH_UI );
+		Menus_CloseAll();
+		Menus_ActivateByName( which == 3 ? "warpFriendsMenu" : which == 4 ? "warpReplaysMenu" : "warpzoneMenu" );
+	}
+
 	//if ( !( trap_Key_GetCatcher() & KEYCATCH_UI ) ) {
 	//	return;
 	//}
@@ -768,6 +783,7 @@ void _UI_Refresh( int realtime )
 	UI_UpdateCvars();
 
 	if (Menu_Count() > 0) {
+		UI_WZ_Frame( realtime );	// JK2 Warpzone: the warp menu's dimmed game, held action
 		// paint all the menus
 		Menu_PaintAll();
 		// refresh server browser list
@@ -1241,6 +1257,10 @@ void UI_LoadMenus(const char *menuFile, qboolean reset) {
 	{
 		UI_ParseMenu("ui/jk2mv/download_popup.menu");
 		UI_ParseMenu("ui/jk2mv/download_info.menu");
+		UI_ParseMenu("ui/jk2mv/warpzone.menu");	// JK2 Warpzone: online play through Warpzone
+		UI_ParseMenu("ui/jk2mv/warpswitch.menu");	// JK2 Warpzone: switch game (in game it comes with jk2mpingame.txt)
+		UI_ParseMenu("ui/jk2mv/warpfriends.menu");	// JK2 Warpzone: friends
+		UI_ParseMenu("ui/jk2mv/warpreplays.menu");	// JK2 Warpzone: replays (recorded demos)
 	}
 
 	Com_Printf("UI menu load time = %d milli seconds\n", trap_Milliseconds() - start);
@@ -2929,6 +2949,10 @@ static void UI_OwnerDraw(float x, float y, float w, float h, float text_x, float
 	rect.w = w;
 	rect.h = h;
 
+  if (UI_WZ_OwnerDraw(ownerDraw, x, y, w, h, special)) {
+	  return;	// JK2 Warpzone warp menu
+  }
+
   switch (ownerDraw) 
   {
     case UI_HANDICAP:
@@ -4047,7 +4071,10 @@ int demosort(void const *a, void const *b) {
 	char const **aa = (char const **)a;
 	char const **bb = (char const **)b;
 
-	return strcmp(*aa, *bb);
+	// JK2 Warpzone: recorded matches (dated names) first, newest first; then the others
+	int ra = (*aa)[0] >= '0' && (*aa)[0] <= '9', rb = (*bb)[0] >= '0' && (*bb)[0] <= '9';
+	if (ra != rb) return rb - ra;
+	return ra ? strcmp(*bb, *aa) : strcmp(*aa, *bb);
 }
 #endif
 
@@ -5158,6 +5185,8 @@ static void UI_RunMenuScript(const char **args)
 				trap_UI_DeleteDLFile(&uiInfo.downloadsList[uiInfo.downloadsIndex]);
 				UI_LoadDLFiles();
 			}
+		} else if (Q_stricmp(name, "wzMenu") == 0) {
+			UI_WZ_Script(args);	// JK2 Warpzone warp menu
 		} else {
 			Com_Printf("unknown UI script %s\n", name);
 		}
@@ -6493,7 +6522,18 @@ static const char *UI_FeederItemText(float feederID, int index, int column,
 		}
 	} else if (feederID == FEEDER_DEMOS) {
 		if (index >= 0 && index < uiInfo.demoCount) {
-			return uiInfo.demoList[index];
+			// JK2 Warpzone: a recorded match "2026-11-21_1830_ffa_bespin.dm_16" reads
+			// "2026-11-21 18:30   ffa_bespin"
+			const char *d = uiInfo.demoList[index];
+			static char pretty[MAX_QPATH + 8];
+			if (strlen(d) > 16 && d[4] == '-' && d[7] == '-' && d[10] == '_' && d[15] == '_') {
+				char *ext;
+				Com_sprintf(pretty, sizeof(pretty), "%.10s %.2s:%.2s   %s", d, d + 11, d + 13, d + 16);
+				ext = strstr(pretty, ".dm_");
+				if (ext) *ext = '\0';
+				return pretty;
+			}
+			return d;
 		}
 	} 
 	return "";
@@ -7472,8 +7512,11 @@ void _UI_KeyEvent( int key, qboolean down ) {
 
   if (Menu_Count() > 0) {
     menuDef_t *menu = Menu_GetFocused();
-		if (menu) {
-			if (key == A_ESCAPE && down && !Menus_AnyFullScreenVisible() && strcmp(menu->window.name, "download_popup")) {
+		if (menu && UI_WZ_KeyEvent(key, down)) {
+			// JK2 Warpzone: the warp menu's keys
+		} else if (menu) {
+			// JK2 Warpzone: a controller's START or B closes the in-game menu like Esc
+			if ((key == A_ESCAPE || key == A_JOY7 || key == A_JOY1) && down && !Menus_AnyFullScreenVisible() && strcmp(menu->window.name, "download_popup")) {
 				Menus_CloseAll();
 			} else {
 				Menu_HandleKey(menu, key, down );
@@ -7593,6 +7636,12 @@ void _UI_SetActiveMenu( uiMenuCommand_t menu ) {
 			
 			Menus_CloseAll();
 			Menus_ActivateByName("main");
+			if (trap_Cvar_VariableValue("ui_wzOpenMenu") == 4) {
+				// JK2 Warpzone: a replay ended: back to the REPLAYS list
+				trap_Cvar_Set("ui_wzOpenMenu", "0");
+				Menus_CloseAll();
+				Menus_ActivateByName("warpReplaysMenu");
+			}
 			trap_Cvar_VariableStringBuffer("com_errorMessage", buf, sizeof(buf));
 			
 			if (strlen(buf)) 
@@ -7639,6 +7688,10 @@ void _UI_SetActiveMenu( uiMenuCommand_t menu ) {
 		  trap_Cvar_Set( "cl_paused", "1" );
 			trap_Key_SetCatcher( KEYCATCH_UI );
 			UI_BuildPlayerList();
+			if ( UI_WZ_OpenWarpMenu() ) {	// JK2 Warpzone: warp mode has the warp menu
+				UI_UpdateForce(qfalse);
+				return;
+			}
 			Menus_CloseAll();
 			Menus_ActivateByName("ingame");
 			UI_UpdateForce(qfalse);

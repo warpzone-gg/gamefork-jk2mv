@@ -16,3 +16,13 @@ void		Sys_SetTaskbarState(void *win_handle, tbstate_t state, uint64_t current, u
 #ifndef _WIN32
 void		Sys_AnsiColorPrint(const char *msg, bool extendedColors);
 #endif
+
+#ifdef WZ_ANDROID
+// sys_android.cpp
+union SDL_Event;
+void Sys_AndroidInit(void);
+void Sys_AndroidFrame(int eventTime);
+qboolean Sys_AndroidFinger(const union SDL_Event *e, int eventTime);
+void Sys_AndroidLog(const char *msg);
+void Sys_AndroidWarpzone(void);
+#endif

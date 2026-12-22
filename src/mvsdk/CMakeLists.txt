@@ -36,6 +36,10 @@ endif()
 # Customizable options
 if(NOT InMV)
 	option(BuildQVMs "Whether to create targets for building QVM files" ON)
+elseif(CMAKE_CROSSCOMPILING)
+	# Warpzone: the QVM tools must run on the build machine; cross builds take
+	# assetsmv2.pk3 (platform independent) from a native build
+	set(BuildQVMs OFF)
 else()
 	set(BuildQVMs ON)
 endif()

@@ -3,7 +3,7 @@
 #include <float.h>
 #include <io.h>
 #include <shlobj.h>
-#include <Shobjidl.h>
+#include <shobjidl.h>
 #include <mv_setup.h>
 #include <signal.h>
 #include <string>
@@ -11,6 +11,9 @@
 #include "../qcommon/vm_local.h"
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
+#ifdef WARPZONE
+#include "sys_warpzone.h"
+#endif
 #ifdef _MSC_VER
 #include <StackWalker.h>
 #endif
@@ -44,7 +47,11 @@ char *Sys_DefaultHomePath(void) {
 		return NULL;
 	}
 
+#ifdef WARPZONE
+	Com_sprintf(homePath, sizeof(homePath), "%s%cjk2wz", szPath, PATH_SEP);
+#else
 	Com_sprintf(homePath, sizeof(homePath), "%s%cjk2mv", szPath, PATH_SEP);
+#endif
 	return homePath;
 #else
 	return Sys_Cwd();
@@ -53,6 +60,12 @@ char *Sys_DefaultHomePath(void) {
 
 // read the path from the registry on windows... steam also sets it, but with "InstallPath" instead of "Install Path"
 char *Sys_DefaultAssetsPath() {
+#ifdef WARPZONE
+	{
+		const char *wz = Sys_WarpzoneAssetsPath();
+		if (wz) return (char *)wz;
+	}
+#endif
 #ifdef INSTALLED
 	HKEY hKey;
 	static char installPath[MAX_OSPATH];
@@ -111,6 +124,19 @@ char *Sys_DefaultAssetsPathJKA() {
 
 char *Sys_DefaultInstallPath(void)
 {
+#ifdef WARPZONE
+	// Warpzone: the engine's own files live next to the executable,
+	// whatever the working directory is.
+	static char exeDir[MAX_OSPATH];
+	DWORD n = GetModuleFileNameA(NULL, exeDir, sizeof(exeDir));
+	if (n > 0 && n < sizeof(exeDir)) {
+		char *slash = strrchr(exeDir, '\\');
+		if (slash) {
+			*slash = 0;
+			return exeDir;
+		}
+	}
+#endif
 	return Sys_Cwd();
 }
 

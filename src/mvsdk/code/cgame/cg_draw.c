@@ -3788,6 +3788,53 @@ float cgYsalFadeVal = 0;
 CG_Draw2D
 =================
 */
+/*
+=================
+CG_DrawBookends
+
+Bookends mode: the round of the player we look at, at the top of the screen.
+=================
+*/
+static void CG_DrawBookends( void ) {
+	const playerState_t *ps;
+	int points, kills, target, w;
+	const char *next, *text;
+	float scale = 0.7f;
+
+	if ( !cgs.bookends || cgs.gametype != GT_FFA || !cg.snap ) {
+		return;
+	}
+	ps = &cg.snap->ps;
+	if ( ps->persistant[PERS_TEAM] == TEAM_SPECTATOR && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+		return;
+	}
+	points = ps->stats[STAT_BOOKENDS_POINTS];
+	kills = ps->stats[STAT_BOOKENDS_KILLS];
+	target = cgs.bookendsTarget > 0 ? cgs.bookendsTarget : 5;
+
+	// our text in the player's language (the engine's WZ_Tr through "WZ:<English>")
+	if ( kills == 0 ) {
+		next = S_COLOR_YELLOW "first kill: a HUMAN";
+	} else if ( points + 1 >= target ) {
+		next = S_COLOR_YELLOW "final kill: a HUMAN";
+	} else {
+		next = S_COLOR_WHITE "next kill: anyone";
+	}
+	{
+		char nextTr[128], wonTr[128];
+		char won[160];
+		trap_SP_GetStringTextString( va( "WZ:%s", next + 2 ), nextTr, sizeof( nextTr ) );
+		trap_SP_GetStringTextString( "WZ:rounds won: %i", wonTr, sizeof( wonTr ) );
+		if ( !nextTr[0] ) Q_strncpyz( nextTr, next + 2, sizeof( nextTr ) );
+		if ( !wonTr[0] ) Q_strncpyz( wonTr, "rounds won: %i", sizeof( wonTr ) );
+		Com_sprintf( won, sizeof( won ), wonTr, ps->persistant[PERS_SCORE] );
+		text = va( S_COLOR_CYAN "BOOKENDS  " S_COLOR_WHITE "%i / %i   %c%c%s   " S_COLOR_WHITE "%s",
+			points, target, next[0], next[1], nextTr, won );
+	}
+	w = CG_Text_Width( text, scale, FONT_SMALL );
+	CG_Text_Paint( 0.5f * ( cgs.screenWidth - w ), 4, scale, colorWhite, text, 0, 0, ITEM_TEXTSTYLE_SHADOWED, FONT_SMALL );
+}
+
 static void CG_Draw2D( void ) {
 	float			inTime = cg.invenSelectTime+WEAPON_SELECT_TIME;
 	float			wpTime = cg.weaponSelectTime+WEAPON_SELECT_TIME;
@@ -4347,6 +4394,7 @@ static void CG_Draw2D( void ) {
 
 	if (!cg_paused.integer) {
 		CG_DrawUpperRight();
+		CG_DrawBookends();
 	}
 
 	if ( !CG_DrawFollow() ) {

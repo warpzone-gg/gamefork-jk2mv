@@ -1912,13 +1912,20 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	self->enemy = attacker;
 
 	self->client->ps.persistant[PERS_KILLED]++;
+	WZ_AchKill(self, attacker, meansOfDeath);	// Warpzone achievements
 
 	if (self == attacker)
 	{
 		self->client->ps.fd.suicides++;
 	}
 
-	if (attacker && attacker->client) {
+	if (Bookends_Active()) {
+		// Bookends mode does its own scoring (first and final kill must be a human)
+		if (attacker && attacker->client) {
+			attacker->client->lastkilled_client = self->s.number;
+		}
+		Bookends_PlayerDied(self, attacker);
+	} else if (attacker && attacker->client) {
 		attacker->client->lastkilled_client = self->s.number;
 
 		if ( attacker == self || OnSameTeam (self, attacker ) ) {

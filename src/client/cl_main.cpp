@@ -86,8 +86,12 @@ cvar_t	*cl_downloadProtocol;
 
 vec3_t cl_windVec;
 
-clientActive_t		cl;
-clientConnection_t	clc;
+static clientActive_t		cl_seatsCl[MAX_SPLIT_SEATS];	// JK2 Warpzone: one per split screen seat
+static clientConnection_t	cl_seatsClc[MAX_SPLIT_SEATS];
+clientActive_t		*cl_seatCl = &cl_seatsCl[0];
+clientConnection_t	*cl_seatClc = &cl_seatsClc[0];
+clientActive_t		*CL_SeatCl( int seat ) { return &cl_seatsCl[seat]; }
+clientConnection_t	*CL_SeatClc( int seat ) { return &cl_seatsClc[seat]; }
 clientStatic_t		cls;
 vm_t				*cgvm;
 
@@ -332,6 +336,8 @@ Begins recording a demo from the current position
 ====================
 */
 
+void CL_WarpMenu_f( void );
+
 void CL_Record_f( void ) {
 	char		name[MAX_OSPATH];
 	byte		bufData[MAX_MSGLEN];
@@ -487,6 +493,11 @@ void CL_DemoCompleted( void ) {
 	}
 
 	CL_NextDemo();
+#ifdef WARPZONE
+	if ( !Cvar_VariableString( "nextdemo" )[0] ) {
+		Cvar_Set( "ui_wzOpenMenu", "4" );	// back to the REPLAYS list
+	}
+#endif
 	CL_Disconnect_f();
 	// disconnect here does long jump, don't put anything after
 }
@@ -837,6 +848,13 @@ void CL_Disconnect( qboolean showMainMenu ) {
 	if ( !com_cl_running || !com_cl_running->integer ) {
 		return;
 	}
+
+	// JK2 Warpzone split screen: another player's client only leaves; the first one's takes the others along
+	if ( CL_SeatCurrent() ) {
+		CL_SeatDropped( "disconnect" );
+		return;
+	}
+	CL_SplitDisconnectSeats();
 
 	// shutting down the client so enter full screen ui mode
 	Cvar_Set("r_uiFullScreen", "1");
@@ -1550,6 +1568,12 @@ void CL_DownloadsComplete( void ) {
 		return;
 	}
 
+	// JK2 Warpzone split screen: another player's client starts its cgame next to the first one's
+	if ( CL_SeatCurrent() ) {
+		CL_SeatGamestateReady();
+		return;
+	}
+
 	// let the client game init and load data
 	cls.state = CA_LOADING;
 
@@ -1835,10 +1859,10 @@ void CL_CheckForResend( void ) {
 				break;
 		}
 
-		// sending back the challenge
-		port = (int) Cvar_VariableValue ("net_qport");
+		// sending back the challenge (JK2 Warpzone: every split screen player's client has its own qport)
+		port = (int) Cvar_VariableValue ("net_qport") + CL_SeatCurrent();
 
-		Q_strncpyz( info, Cvar_InfoString( CVAR_USERINFO ), sizeof( info ) );
+		Q_strncpyz( info, CL_UserinfoString(), sizeof( info ) );	// JK2 Warpzone: a split screen player's own name
 		Info_SetValueForKey( info, "protocol", va("%i", MV_GetCurrentProtocol() ) );
 		Info_SetValueForKey( info, "qport", va("%i", port ) );
 		Info_SetValueForKey( info, "challenge", va("%i", clc.challenge ) );
@@ -1847,7 +1871,7 @@ void CL_CheckForResend( void ) {
 
 		// the most current userinfo has been sent, so watch for any
 		// newer changes to userinfo variables
-		cvar_modifiedFlags &= ~CVAR_USERINFO;
+		if ( !CL_SeatCurrent() ) cvar_modifiedFlags &= ~CVAR_USERINFO;
 		break;
 
 	default:
@@ -1883,6 +1907,10 @@ void CL_DisconnectPacket( netadr_t from ) {
 	}
 
 	// drop the connection (FIXME: connection dropped dialog)
+	if ( CL_SeatCurrent() ) {	// JK2 Warpzone: a split screen player's client
+		CL_SeatDropped( "disconnect packet" );
+		return;
+	}
 	Com_Printf( "Server disconnected for unknown reason\n" );
 	CL_Disconnect( qtrue );
 }
@@ -2241,7 +2269,7 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 				NET_AdrToString( clc.serverAddress ) );
 			return;
 		}
-		Netchan_Setup (NS_CLIENT, &clc.netchan, from, Cvar_VariableValue( "net_qport" ) );
+		Netchan_Setup (NS_CLIENT, &clc.netchan, from, (int)Cvar_VariableValue( "net_qport" ) + CL_SeatCurrent() );
 		cls.state = CA_CONNECTED;
 		clc.lastPacketSentTime = -9999;		// send first packet immediately
 		return;
@@ -2441,6 +2469,7 @@ void CL_Frame ( int msec ) {
 	if ( !com_cl_running->integer ) {
 		return;
 	}
+	CL_SeatReset();	// JK2 Warpzone: the first split screen player's client (an error may have left another's)
 
 	SP_CheckForLanguageUpdates();	// will take zero time to execute unless language changes, then will reload strings.
 									//	of course this still doesn't work for menus...
@@ -2469,7 +2498,7 @@ void CL_Frame ( int msec ) {
 		}
 	}
 
-	if (cl_autoDemo->integer && !clc.demoplaying) {
+	if (demoAutoEnabled() && !clc.demoplaying) {
 		if (cls.state != CA_ACTIVE && clc.demorecording)
 			demoAutoComplete();
 		else if (cls.state == CA_ACTIVE && !clc.demorecording)
@@ -2523,6 +2552,9 @@ void CL_Frame ( int msec ) {
 
 	// decide on the serverTime to render
 	CL_SetCGameTime();
+
+	// JK2 Warpzone: the other split screen players' clients
+	CL_SplitFrame();
 
 	// update the screen
 	SCR_UpdateScreen();
@@ -2847,12 +2879,18 @@ void CL_Init( void ) {
 	cls.realtime = 0;
 
 	CL_InitInput ();
+	CL_SplitInit ();	// JK2 Warpzone: split screen
 
 	//
 	// register our variables
 	//
 	cl_noprint = Cvar_Get( "cl_noprint", "0", 0 );
+#ifdef WARPZONE
+	// the Warpzone launcher updates the game: no "JK2MV x.y is available" message
+	cl_motd = Cvar_Get ("cl_motd", "0", 0);
+#else
 	cl_motd = Cvar_Get ("cl_motd", "1", 0);
+#endif
 
 	cl_timeout = Cvar_Get ("cl_timeout", "200", 0);
 
@@ -2972,6 +3010,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("vid_restart", CL_Vid_Restart_f);
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("record", CL_Record_f);
+	Cmd_AddCommand ("wz_warpmenu", CL_WarpMenu_f);
 	Cmd_AddCommand ("demo", CL_PlayDemo_f);
 	Cmd_SetCommandCompletionFunc( "demo", CL_CompleteDemoName );
 	Cmd_AddCommand ("cinematic", CL_PlayCinematic_f);
@@ -3058,6 +3097,7 @@ void CL_Shutdown( void ) {
 	Cmd_RemoveCommand ("vid_restart");
 	Cmd_RemoveCommand ("disconnect");
 	Cmd_RemoveCommand ("record");
+	Cmd_RemoveCommand ("wz_warpmenu");
 	Cmd_RemoveCommand ("demo");
 	Cmd_RemoveCommand ("cinematic");
 	Cmd_RemoveCommand ("stoprecord");
@@ -4252,4 +4292,43 @@ void CL_ShaderStateChanged( void ) {
 		// Apply remap
 		re.RemapShaderAdvanced( originalShader, newShader, timeOffset ? atoi(timeOffset) : 0, lightmapModeValue, styleModeValue );
 	}
+}
+
+/*
+==================
+CL_WarpMenu_f
+
+JK2 Warpzone: the "switch game" list (in the game on top of the in-game menu)
+==================
+*/
+void CL_WarpMenu_f( void ) {
+	if ( !uivm ) {
+		return;
+	}
+	if ( cls.state == CA_ACTIVE ) {
+		VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_INGAME );
+	}
+	Cvar_Set( "ui_wzOpenMenu", "2" );	// the UI opens warpSwitchMenu at its next refresh
+}
+
+/*
+==================
+CL_WarpInGame
+
+Warpzone seamless switch: the local client is in the game (first snapshot in)
+==================
+*/
+qboolean CL_WarpInGame( void ) {
+	return (qboolean)( cls.state == CA_ACTIVE && cls.cgameStarted );
+}
+
+/*
+==================
+CL_WarpDisconnected
+
+Warpzone seamless switch: not connected to any server (a failed load or join)
+==================
+*/
+qboolean CL_WarpDisconnected( void ) {
+	return (qboolean)( cls.state == CA_DISCONNECTED );
 }

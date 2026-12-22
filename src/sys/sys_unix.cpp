@@ -26,6 +26,9 @@
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
+#ifdef WARPZONE
+#include "sys_warpzone.h"
+#endif
 #include "../qcommon/vm_local.h"
 #include "con_local.h"
 
@@ -324,11 +327,18 @@ char *Sys_LinuxGetInstallPrefix() {
     static char path[MAX_OSPATH];
     int i;
 
-    readlink("/proc/self/exe", path, sizeof(path));
+    memset(path, 0, sizeof(path));
+    readlink("/proc/self/exe", path, sizeof(path) - 1);
 
+#ifdef WARPZONE
+    // Warpzone: everything lives next to the executable
+    // from: <install>/jk2mvmp  to: <install>
+    for (i = 0; i < 1; i++) {
+#else
     // from: /usr/local/bin/jk2mvmp
     // to: /usr/local
     for (i = 0; i < 2; i++) {
+#endif
         char *l = strrchr(path, '/');
         if (!l) {
             break;
@@ -346,6 +356,11 @@ char *Sys_DefaultInstallPath(void)
     if (*installPath) {
         return installPath;
     } else {
+#ifdef WZ_ANDROID
+        // the app extracts assetsmv*.pk3 into its files (JK2Activity.java)
+        const char *a = getenv("JK2WZ_INSTALL");
+        if (a && *a) return (char *)a;
+#endif
 #if defined(MACOS_X) && defined(INSTALLED)
         // Inside the app...
         static char path[MAX_OSPATH];
@@ -366,7 +381,11 @@ char *Sys_DefaultInstallPath(void)
 #elif !defined(MACOS_X) && defined(INSTALLED)
         static char path[MAX_OSPATH];
 
+#ifdef WARPZONE
+        Q_strncpyz(path, Sys_LinuxGetInstallPrefix(), sizeof(path));
+#else
         Com_sprintf(path, sizeof(path), "%s/share/jk2mv", Sys_LinuxGetInstallPrefix());
+#endif
         return path;
 #else
 		return Sys_Cwd();
@@ -391,8 +410,12 @@ char *Sys_DefaultHomePath(void)
 
 	if ((p = getenv("HOME")) != NULL) {
 		Q_strncpyz(homePath, p, sizeof(homePath));
-#ifdef MACOS_X
+#if defined(MACOS_X) && defined(WARPZONE)
+		Q_strcat(homePath, sizeof(homePath), "/Library/Application Support/jk2wz");
+#elif defined(MACOS_X)
 		Q_strcat(homePath, sizeof(homePath), "/Library/Application Support/jk2mv");
+#elif defined(WARPZONE)
+		Q_strcat(homePath, sizeof(homePath), "/.jk2wz");
 #else
 		Q_strcat(homePath, sizeof(homePath), "/.jk2mv");
 #endif
@@ -411,6 +434,12 @@ char *Sys_DefaultHomePath(void)
 // try to find assets from /Applications (Appstore JK2) or Steam
 // if not found try to find it in the same directory this app is
 char *Sys_DefaultAssetsPath() {
+#ifdef WARPZONE
+    {
+        const char *wz = Sys_WarpzoneAssetsPath();
+        if (wz) return (char *)wz;
+    }
+#endif
 #if defined(MACOS_X) && defined(INSTALLED)
     static char path[MAX_OSPATH];
     char *override;
@@ -730,6 +759,21 @@ void *Sys_LoadModuleLibrary(const char *name, qboolean mvOverride, VM_EntryPoint
 
 	Com_sprintf(filename, sizeof(filename), "%s_" ARCH_STRING "." LIBRARY_EXTENSION, name);
 
+#ifdef WZ_ANDROID
+	{
+		// the modules ship in the APK's native library dir as lib<name>_arm64.so
+		char lpath[1024];
+		const char *libdir = getenv("JK2WZ_LIBDIR");
+		Com_sprintf(lpath, sizeof(lpath), "%s/lib%s", libdir ? libdir : ".", filename);
+		Com_DPrintf("Loading module: %s...", lpath);
+		libHandle = dlopen(lpath, RTLD_NOW);
+		if (!libHandle) {
+			Com_Printf("Loading module %s failed: %s\n", lpath, dlerror());
+			return NULL;
+		}
+		Com_DPrintf(" success!\n");
+	}
+#else
 	if (!mvOverride) {
 		path = Cvar_VariableString("fs_basepath");
 		filePath = FS_BuildOSPath(path, NULL, filename);
@@ -757,7 +801,7 @@ void *Sys_LoadModuleLibrary(const char *name, qboolean mvOverride, VM_EntryPoint
 	} else {
 		char lpath[1024];
 
-#if !defined(MACOS_X) && defined(INSTALLED)
+#if !defined(MACOS_X) && defined(INSTALLED) && !defined(WARPZONE)
 		Com_sprintf(lpath, sizeof(lpath), "%s/lib/%s", Sys_LinuxGetInstallPrefix(), filename);
 #else
 		path = Cvar_VariableString("fs_basepath");
@@ -774,6 +818,8 @@ void *Sys_LoadModuleLibrary(const char *name, qboolean mvOverride, VM_EntryPoint
 			Com_DPrintf(" success!\n");
 		}
 	}
+
+#endif
 
 	dllEntry = (void (*)(intptr_t (*)(intptr_t,...))) dlsym(libHandle, "dllEntry");
 	*entryPoint = (VM_EntryPoint_t)dlsym(libHandle, "vmMain");
@@ -1063,6 +1109,9 @@ static int Sys_CrashBacktrace(void **buffer, int size, const ucontext_t *context
 #elif defined(__GNU_LIBRARY__) && defined(__i386__)
 	fp = (void **)context->uc_mcontext.gregs[REG_EBP];
 	ip = (void *)context->uc_mcontext.gregs[REG_EIP];
+#elif defined(__aarch64__) && defined(__linux__)
+	fp = (void **)context->uc_mcontext.regs[29];
+	ip = (void *)context->uc_mcontext.pc;
 #else
 	fp = NULL;
 	ip = NULL;
@@ -1079,6 +1128,9 @@ int __attribute__((noinline)) Sys_Backtrace(void **buffer, int size) {
 #elif defined(__i386__)
 	__asm__ ("movl %%ebp, %0\n" : "=rm" (fp));
 	__asm__ ("call next\n" "next: popl %0\n" : "=r" (ip));
+#elif defined(__aarch64__)
+	fp = (void **)__builtin_frame_address(0);
+	ip = (void *)&Sys_Backtrace;
 #else
 	fp = NULL;
 	ip = NULL;

@@ -1702,6 +1702,10 @@ void ClientBegin( int clientNum, qboolean allowTeamReset ) {
 	}
 	G_LogPrintf( "ClientBegin: %i\n", clientNum );
 
+	Bookends_ClientBegin( ent );
+	WZ_RestoreClient( ent );
+	WZ_SeatBegin( ent );	// a dropped player's seat bot, or the player back in it
+
 	// count current clients and rank for scoreboard
 	CalculateRanks();
 
@@ -2318,6 +2322,7 @@ void ClientDisconnect( int clientNum ) {
 	}
 
 	G_LogPrintf( "ClientDisconnect: %i\n", clientNum );
+	WZ_SeatDropped( ent );	// Warpzone games: a bot takes the seat of a player who left
 
 	// if we are playing in tourney mode, give a win to the other player and clear his frags for this round
 	if ( (g_gametype.integer == GT_TOURNAMENT )

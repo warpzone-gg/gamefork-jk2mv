@@ -7,6 +7,7 @@
 static cvar_t *in_keyboardDebug     = NULL;
 
 static SDL_Joystick *stick = NULL;
+static SDL_GameController *gamepad = NULL;	// JK2 Warpzone: a known controller, read in XInput order
 
 static qboolean mouseAvailable = qfalse;
 static qboolean mouseActive = qfalse;
@@ -169,6 +170,9 @@ static fakeAscii_t IN_TranslateSDLToJKKey( SDL_Keysym *keysym, qboolean down ) {
 			case SDLK_KP_8:         key = A_KP_8;          break;
 			case SDLK_UP:           key = A_CURSOR_UP;     break;
 			case SDLK_ESCAPE:       key = A_ESCAPE;        break;
+#ifdef WZ_ANDROID
+			case SDLK_AC_BACK:      key = A_ESCAPE;        break;	// Android's Back
+#endif
 			case SDLK_KP_ENTER:     key = A_KP_ENTER;      break;
 			case SDLK_RETURN:       key = A_ENTER;         break;
 			case SDLK_TAB:          key = A_TAB;           break;
@@ -375,13 +379,46 @@ static const int hat_keys[16] = {
 };
 
 
-struct
+typedef struct
 {
 	qboolean buttons[16];  // !!! FIXME: these might be too many.
 	unsigned int oldaxes;
 	int oldaaxes[MAX_JOYSTICK_AXIS];
 	unsigned int oldhats;
-} static stick_state;
+} padState_t;
+static padState_t stick_state;
+
+// JK2 Warpzone split screen: the other players' controllers (the first one is gamepad);
+// their events carry the seat they play (CL_SplitSeatForPad) in the key and axis numbers
+#define IN_MAX_PADS 4
+static SDL_GameController *extraPads[IN_MAX_PADS];	// [1..3]
+static padState_t extraStates[IN_MAX_PADS];
+
+static void IN_CloseExtraPads( void ) {
+	int i;
+	for ( i = 1; i < IN_MAX_PADS; i++ ) {
+		if ( extraPads[i] ) SDL_GameControllerClose( extraPads[i] );
+		extraPads[i] = NULL;
+	}
+	memset( extraStates, 0, sizeof( extraStates ) );
+}
+
+static int IN_PadCount( void ) {
+	int i, n = gamepad ? 1 : 0;
+	for ( i = 1; i < IN_MAX_PADS; i++ ) {
+		if ( extraPads[i] ) n++;
+	}
+	return n;
+}
+
+static qboolean IN_IsOurPad( SDL_JoystickID id ) {
+	int i;
+	if ( stick && id == SDL_JoystickInstanceID( stick ) ) return qtrue;
+	for ( i = 1; i < IN_MAX_PADS; i++ ) {
+		if ( extraPads[i] && id == SDL_JoystickInstanceID( SDL_GameControllerGetJoystick( extraPads[i] ) ) ) return qtrue;
+	}
+	return qfalse;
+}
 
 /*
 ===============
@@ -394,11 +431,16 @@ static void IN_InitJoystick( void )
 	int total = 0;
 	char buf[16384] = "";
 
-	if (stick != NULL)
+	if (gamepad != NULL)
+		SDL_GameControllerClose(gamepad);
+	else if (stick != NULL)
 		SDL_JoystickClose(stick);
 
+	gamepad = NULL;
 	stick = NULL;
+	in_padSticks = qfalse;
 	memset(&stick_state, '\0', sizeof (stick_state));
+	IN_CloseExtraPads();
 
 	if (!SDL_WasInit(SDL_INIT_JOYSTICK))
 	{
@@ -410,6 +452,8 @@ static void IN_InitJoystick( void )
 		}
 		Com_DPrintf("SDL_Init(SDL_INIT_JOYSTICK) passed.\n");
 	}
+	if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER))
+		SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
 
 	total = SDL_NumJoysticks();
 	Com_DPrintf("%d possible joysticks\n", total);
@@ -425,7 +469,9 @@ static void IN_InitJoystick( void )
 
 	if( !in_joystick->integer ) {
 		Com_DPrintf( "Joystick is not active.\n" );
+		SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
 		SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
+		WZ_InputPadConnected( NULL, NULL );
 		return;
 	}
 
@@ -437,11 +483,37 @@ static void IN_InitJoystick( void )
 
 	in_joystickThreshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE | CVAR_GLOBAL);
 
-	stick = SDL_JoystickOpen( in_joystickNo->integer );
+	if ( total > 0 && SDL_IsGameController( in_joystickNo->integer ) ) {
+		gamepad = SDL_GameControllerOpen( in_joystickNo->integer );
+		if ( gamepad ) stick = SDL_GameControllerGetJoystick( gamepad );
+		in_padSticks = (qboolean)( gamepad != NULL );
+	}
+	if ( !stick && total > 0 )
+		stick = SDL_JoystickOpen( in_joystickNo->integer );
+
+	// JK2 Warpzone split screen: the other game controllers, in SDL order
+	if ( gamepad ) {
+		int n = 1;
+		for ( i = 0; i < total && n < IN_MAX_PADS; i++ ) {
+			if ( i == in_joystickNo->integer || !SDL_IsGameController( i ) ) continue;
+			extraPads[n] = SDL_GameControllerOpen( i );
+			if ( extraPads[n] ) {
+				Com_Printf( "Controller %i: %s\n", n + 1, SDL_GameControllerName( extraPads[n] ) );
+				n++;
+			}
+		}
+	}
 
 	if (stick == NULL) {
 		Com_DPrintf( "No joystick opened.\n" );
+		WZ_InputPadConnected( NULL, NULL );
 		return;
+	}
+	{
+		char guid[64];
+		SDL_JoystickGetGUIDString( SDL_JoystickGetGUID( stick ), guid, sizeof( guid ) );
+		WZ_InputPadConnected( SDL_JoystickName( stick ), guid );
+		Com_Printf( "Controller: %s%s\n", SDL_JoystickName( stick ), gamepad ? "" : " (raw joystick)" );
 	}
 
 	Com_DPrintf( "Joystick %d opened\n", in_joystickNo->integer );
@@ -455,6 +527,58 @@ static void IN_InitJoystick( void )
 
 	SDL_JoystickEventState(SDL_QUERY);
 }
+
+#if SDL_VERSION_ATLEAST( 2, 24, 0 )
+/*
+===============
+IN_PadVirtual_f
+
+JK2 Warpzone test aid (no real controller under Xvfb): "in_padVirtual" plugs in an
+SDL virtual game controller (it comes in through hot-plug like a real one),
+"in_padSet <a|b|x|y|lb|rb|back|start|ls|rs|up|down|left|right> <0|1>" presses a
+button, "in_padSet <lx|ly|rx|ry|lt|rt> <-32768..32767>" moves an axis
+===============
+*/
+static int padVirtualPads;	// how many are attached ("in_padVirtual" again: one more, split screen tests)
+
+static void IN_PadVirtual_f( void ) {
+	SDL_VirtualJoystickDesc d;
+	int index;
+	if ( padVirtualPads >= IN_MAX_PADS ) return;
+	if ( !SDL_WasInit( SDL_INIT_JOYSTICK ) ) SDL_InitSubSystem( SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER );
+	memset( &d, 0, sizeof( d ) );
+	d.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+	d.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+	d.naxes = SDL_CONTROLLER_AXIS_MAX;
+	d.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+	d.vendor_id = 0x045e;	// an Xbox family pad, for the glyphs
+	d.product_id = 0x028e;
+	d.name = "Warpzone virtual pad";
+	index = SDL_JoystickAttachVirtualEx( &d );
+	if ( index >= 0 ) padVirtualPads++;
+	Com_Printf( "virtual pad: %s\n", index >= 0 ? "attached" : SDL_GetError() );
+}
+
+static void IN_PadSet_f( void ) {
+	static const char *buttons[] = { "a", "b", "x", "y", "back", "guide", "start", "ls", "rs", "lb", "rb", "up", "down", "left", "right" };
+	static const char *axes[] = { "lx", "ly", "rx", "ry", "lt", "rt" };
+	SDL_Joystick *j = stick;	// the first pad; "in_padSet <what> <value> <2..4>": another one
+	const char *what = Cmd_Argv( 1 );
+	int v = atoi( Cmd_Argv( 2 ) ), i, pad = atoi( Cmd_Argv( 3 ) ) - 1;
+	if ( pad > 0 && pad < IN_MAX_PADS ) j = extraPads[pad] ? SDL_GameControllerGetJoystick( extraPads[pad] ) : NULL;
+	if ( padVirtualPads <= 0 || !j ) {
+		Com_Printf( "no virtual pad\n" );
+		return;
+	}
+	for ( i = 0; i < (int)ARRAY_LEN( buttons ); i++ ) {
+		if ( !Q_stricmp( what, buttons[i] ) ) { SDL_JoystickSetVirtualButton( j, i, v ? 1 : 0 ); return; }
+	}
+	for ( i = 0; i < (int)ARRAY_LEN( axes ); i++ ) {
+		if ( !Q_stricmp( what, axes[i] ) ) { SDL_JoystickSetVirtualAxis( j, i, (Sint16)v ); return; }
+	}
+	Com_Printf( "in_padSet <button|axis> <value>\n" );
+}
+#endif
 
 void IN_Init( void *windowData )
 {
@@ -470,14 +594,32 @@ void IN_Init( void *windowData )
 
 	// joystick variables
 	in_keyboardDebug = Cvar_Get( "in_keyboardDebug", "0", CVAR_TEMP );
+#if SDL_VERSION_ATLEAST( 2, 24, 0 )
+	Cmd_AddCommand( "in_padVirtual", IN_PadVirtual_f );
+	Cmd_AddCommand( "in_padSet", IN_PadSet_f );
+#endif
 
+#ifdef WARPZONE
+	// JK2 Warpzone: controllers on by default; configs of 0.1.7 and earlier saved
+	// the old default 0 (in_joystickWz marks that it was switched on once)
+	in_joystick = Cvar_Get( "in_joystick", "1", CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
+	if ( !Cvar_VariableIntegerValue( "in_joystickWz" ) ) {
+		Cvar_Get( "in_joystickWz", "0", CVAR_ARCHIVE | CVAR_GLOBAL );
+		Cvar_Set( "in_joystickWz", "1" );
+		Cvar_Set2( "in_joystick", "1", qtrue );
+		in_joystick = Cvar_Get( "in_joystick", "1", CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
+	}
+#else
 	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
+#endif
 
 	// mouse variables
 	in_mouse = Cvar_Get( "in_mouse", "1", CVAR_ARCHIVE | CVAR_GLOBAL);
 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE | CVAR_GLOBAL);
 
-	SDL_StartTextInput( );
+#ifndef WZ_ANDROID
+	SDL_StartTextInput( );	// Android: only while the console or chat is open (sys_android.cpp)
+#endif
 
 	mouseAvailable = (qboolean)( in_mouse->value != 0 );
 
@@ -750,6 +892,7 @@ static void IN_ProcessEvents( int eventTime )
 		switch( e.type )
 		{
 			case SDL_KEYDOWN:
+				WZ_InputKey( );
 				if ((e.key.keysym.mod & KMOD_LALT) && !(e.key.keysym.mod & KMOD_CTRL))
 					textInput = qfalse;
 				else
@@ -810,12 +953,33 @@ static void IN_ProcessEvents( int eventTime )
 				}
 				break;
 
+#ifdef WZ_ANDROID
+			case SDL_FINGERDOWN:
+			case SDL_FINGERMOTION:
+			case SDL_FINGERUP:
+				Sys_AndroidFinger( &e, eventTime );
+				break;
+#endif
+
 			case SDL_MOUSEMOTION:
 				if ( mouseActive )
 				{
 					mx += e.motion.xrel;
 					my += e.motion.yrel;
 				}
+				WZ_InputMouse( e.motion.xrel, e.motion.yrel, qfalse );
+				break;
+
+			// JK2 Warpzone: a controller plugged in or out
+			case SDL_CONTROLLERDEVICEADDED:
+			case SDL_JOYDEVICEADDED:
+				// JK2 Warpzone: up to IN_MAX_PADS controllers (split screen)
+				if ( in_joystick && in_joystick->integer && ( !stick || ( gamepad && IN_PadCount() < IN_MAX_PADS ) ) )
+					IN_InitJoystick( );
+				break;
+			case SDL_JOYDEVICEREMOVED:
+				if ( IN_IsOurPad( e.jdevice.which ) )
+					IN_InitJoystick( );
 				break;
 
 			case SDL_MOUSEBUTTONDOWN:
@@ -833,6 +997,7 @@ static void IN_ProcessEvents( int eventTime )
 					}
 					Sys_QueEvent( eventTime, SE_KEY, b,
 						( e.type == SDL_MOUSEBUTTONDOWN ? qtrue : qfalse ), 0, NULL );
+					if ( e.type == SDL_MOUSEBUTTONDOWN ) WZ_InputMouse( 0, 0, qtrue );
 				}
 				break;
 
@@ -889,6 +1054,89 @@ static void IN_ProcessEvents( int eventTime )
 IN_JoyMove
 ===============
 */
+// JK2 Warpzone: a known controller, its buttons in XInput order as JOY0..
+// (A B X Y LB RB BACK START LS RS GUIDE), LT/RT as JOY11/JOY12, the d-pad as
+// the first hat (JOY28..31), the sticks as axes 0-3 like a raw joystick
+static const SDL_GameControllerButton pad_buttons[] = {
+	SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_Y,
+	SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_BACK,
+	SDL_CONTROLLER_BUTTON_START, SDL_CONTROLLER_BUTTON_LEFTSTICK, SDL_CONTROLLER_BUTTON_RIGHTSTICK,
+	SDL_CONTROLLER_BUTTON_GUIDE
+};
+
+// the left stick in menus: left, right, up, down as the d-pad's keys (menus map those)
+static const int pad_stick_dirs[4] = { 3, 1, 0, 2 };
+
+static void IN_GamepadMove( SDL_GameController *gamepad, padState_t *st, int seat, int eventTime )
+{
+	unsigned int axes = 0;
+	unsigned int hats = 0;
+	qboolean used = qfalse;
+	int i, tag = seat << 16;	// JK2 Warpzone: another split screen player's (CL_KeyEvent)
+
+	for ( i = 0; i < (int)ARRAY_LEN( pad_buttons ) + 2; i++ ) {
+		qboolean pressed;
+		if ( i < (int)ARRAY_LEN( pad_buttons ) ) {
+			pressed = (qboolean)( SDL_GameControllerGetButton( gamepad, pad_buttons[i] ) != 0 );
+		} else {
+			Sint16 t = SDL_GameControllerGetAxis( gamepad, i == (int)ARRAY_LEN( pad_buttons ) ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT );
+			pressed = (qboolean)( t > 16384 || ( st->buttons[i] && t > 8192 ) );
+		}
+		if ( pressed != st->buttons[i] ) {
+			Sys_QueEvent( eventTime, SE_KEY, ( A_JOY0 + i ) | tag, pressed, 0, NULL );
+			st->buttons[i] = pressed;
+			used = qtrue;
+		}
+	}
+
+	// the d-pad as the first hat
+	{
+		static const SDL_GameControllerButton dirs[4] = { SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
+			SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT };
+		for ( i = 0; i < 4; i++ ) {
+			if ( SDL_GameControllerGetButton( gamepad, dirs[i] ) ) hats |= 1 << i;
+		}
+		for ( i = 0; i < 4; i++ ) {
+			if ( ( hats ^ st->oldhats ) & ( 1 << i ) ) {
+				Sys_QueEvent( eventTime, SE_KEY, hat_keys[i] | tag, ( hats & ( 1 << i ) ) ? qtrue : qfalse, 0, NULL );
+				used = qtrue;
+			}
+		}
+		st->oldhats = hats;
+	}
+
+	// the sticks: always analog (left moves, right looks: CL_JoystickMove); while a
+	// menu or the console is open the left stick also moves the menu cursor like the d-pad
+	for ( i = 0; i < 4; i++ ) {
+		Sint16 axis = SDL_GameControllerGetAxis( gamepad, (SDL_GameControllerAxis)i );
+		float f = ( (float)abs( axis ) ) / 32767.0f;
+		if ( f < in_joystickThreshold->value ) axis = 0;
+		if ( axis != st->oldaaxes[i] ) {
+			Sys_QueEvent( eventTime, SE_JOYSTICK_AXIS, i | tag, axis, 0, NULL );
+			if ( axis ) used = qtrue;
+			st->oldaaxes[i] = axis;
+		}
+	}
+	if ( Key_GetCatcher() & ( KEYCATCH_UI | KEYCATCH_CONSOLE ) ) {
+		for ( i = 0; i < 2; i++ ) {
+			float f = ( (float)SDL_GameControllerGetAxis( gamepad, (SDL_GameControllerAxis)i ) ) / 32767.0f;
+			if ( f < -0.5f ) axes |= ( 1 << ( i * 2 ) );
+			else if ( f > 0.5f ) axes |= ( 1 << ( ( i * 2 ) + 1 ) );
+		}
+	}
+	for ( i = 0; i < 4; i++ ) {
+		if ( ( axes & ( 1 << i ) ) && !( st->oldaxes & ( 1 << i ) ) ) {
+			Sys_QueEvent( eventTime, SE_KEY, hat_keys[pad_stick_dirs[i]] | tag, qtrue, 0, NULL );
+		}
+		if ( !( axes & ( 1 << i ) ) && ( st->oldaxes & ( 1 << i ) ) ) {
+			Sys_QueEvent( eventTime, SE_KEY, hat_keys[pad_stick_dirs[i]] | tag, qfalse, 0, NULL );
+		}
+	}
+	st->oldaxes = axes;
+
+	if ( used ) WZ_InputPad();
+}
+
 static void IN_JoyMove( int eventTime )
 {
 	unsigned int axes = 0;
@@ -898,6 +1146,16 @@ static void IN_JoyMove( int eventTime )
 
 	if (!stick)
 		return;
+
+	if ( gamepad ) {
+		int pads = IN_PadCount(), i;
+		SDL_GameControllerUpdate();
+		IN_GamepadMove( gamepad, &stick_state, CL_SplitSeatForPad( 0, pads ), eventTime );
+		for ( i = 1; i < IN_MAX_PADS; i++ ) {
+			if ( extraPads[i] ) IN_GamepadMove( extraPads[i], &extraStates[i], CL_SplitSeatForPad( i, pads ), eventTime );
+		}
+		return;
+	}
 
 	SDL_JoystickUpdate();
 
@@ -938,8 +1196,9 @@ static void IN_JoyMove( int eventTime )
 			qboolean pressed = (qboolean)(SDL_JoystickGetButton(stick, i) != 0);
 			if (pressed != stick_state.buttons[i])
 			{
-				Sys_QueEvent( eventTime, SE_KEY, A_JOY1 + i, pressed, 0, NULL );
+				Sys_QueEvent( eventTime, SE_KEY, A_JOY0 + i, pressed, 0, NULL );
 				stick_state.buttons[i] = pressed;
+				WZ_InputPad();
 			}
 		}
 	}
@@ -1094,6 +1353,15 @@ void IN_Frame (void) {
 	qboolean	loading;
 	Uint32		flags;
 
+	// Warpzone seamless switch: a hidden game reads no input
+	if ( WZ_WarpHidden() ) {
+		IN_DeactivateMouse( );
+		SDL_PumpEvents( );
+		SDL_FlushEvents( SDL_KEYDOWN, SDL_CONTROLLERDEVICEREMAPPED );
+		eventTime = Sys_Milliseconds( );
+		return;
+	}
+
 	IN_JoyMove( eventTime );
 
 	// If not DISCONNECTED (main menu) or ACTIVE (in game), we're loading
@@ -1119,6 +1387,9 @@ void IN_Frame (void) {
 		IN_ActivateMouse( );
 
 	IN_ProcessEvents( eventTime );
+#ifdef WZ_ANDROID
+	Sys_AndroidFrame( eventTime );	// the touch controls
+#endif
 
 	// Set event time for next frame to earliest possible time an event could happen
 	eventTime = Sys_Milliseconds( );
@@ -1134,17 +1405,33 @@ static void IN_ShutdownJoystick( void )
 	if ( !SDL_WasInit( SDL_INIT_JOYSTICK ) )
 		return;
 
-	if (stick)
+	in_padSticks = qfalse;
+	IN_CloseExtraPads();
+#if SDL_VERSION_ATLEAST( 2, 24, 0 )
+	padVirtualPads = 0;
+#endif
+	if (gamepad)
+	{
+		SDL_GameControllerClose(gamepad);
+		gamepad = NULL;
+		stick = NULL;
+	}
+	else if (stick)
 	{
 		SDL_JoystickClose(stick);
 		stick = NULL;
 	}
 
+	SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
 	SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
 }
 
 void IN_Shutdown( void ) {
 	SDL_StopTextInput( );
+#if SDL_VERSION_ATLEAST( 2, 24, 0 )
+	Cmd_RemoveCommand( "in_padVirtual" );
+	Cmd_RemoveCommand( "in_padSet" );
+#endif
 
 	IN_DeactivateMouse( );
 	mouseAvailable = qfalse;

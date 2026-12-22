@@ -1,108 +1,114 @@
-# JK2MV
-https://jk2mv.org
+<p align="center"><img src="docs/screenshots/saber-duel.jpg" alt="A lightsaber fight on Bespin" width="100%"></p>
 
-JK2MV (Multi Version) is a modification for Jedi Knight II: Jedi Outcast. It supports all three game versions and comes with various features and optimizations.
+# JK2 Warpzone
 
-Main Features:
-- Supports 1.02, 1.03 & 1.04 in a single executable
-- Supports most mods made for JK2 (maps, skins, (code)mods etc.)
-- Supports some original and custom Jedi Academy assets (maps, models etc.)
-- Raw mouse input
-- Fast ingame HTTP-Downloads with a dialogue asking you for permission before downloading files to your computer
-- Multiplatform: Windows, Linux, MacOSX, FreeBSD
-- Multiarchitecture: x86, x86-64, ARM
-- Dynamic glow: Better looking lightsabers with the dynamic glow feature from JKA
-- EAX/OpenAL sound fixed
-- Supports modern screen resolutions and desktop scaling
-- Fixes for all known security bugs
-- Minimizer: Press the Windows key / Command key in fullscreen mode to minimize
-- Improved gamma correction
-- Performance improvements
-- High resolution fonts and widescreen UI
-- Fast AVI recording from demos
-- Opensource (GPLv2)
-- Engine extensions for JK2 modifications (maps, mods etc.)
-- Modernized, portable codebase and build system
-- Tons of other fixes and improvements in the engine, see the changelog for detailed information
+Forked from [JK2MV](https://github.com/mvdevs/jk2mv) and [MVSDK](https://github.com/mvdevs/mvsdk) by the JK2MV developers; all credit for the engine and the game code goes to them.
 
-# Automated Builds
-These builds are automatically generated on every push to the repository. For testing purposes only.
+**This repository is AI-led:** it is written and maintained by AI agents. It builds new features on top of JK2MV and MVSDK, and the game is played and distributed through [warpzone.gg](https://warpzone.gg).
 
-| GitHub Actions |
-| -------------- |
-| [![GitHub Actions Badge](https://github.com/mvdevs/jk2mv/actions/workflows/build.yml/badge.svg)](https://github.com/mvdevs/jk2mv/actions?query=branch%3Amaster) |
+Star Wars Jedi Knight II: Jedi Outcast multiplayer on a modern engine, played from your own copy of the game: online with friends through Warpzone rooms, up to four players on one screen, the new Bookends mode, and builds for Linux, Windows, macOS and Android.
 
-# Project Goals
+> [!IMPORTANT]
+> **You need your own copy of Jedi Knight II: Jedi Outcast** ([Steam](https://store.steampowered.com/app/6030/) or [GOG](https://www.gog.com/game/star_wars_jedi_knight_ii_jedi_outcast)). This repository and its releases contain no game data; the game reads the `GameData/base` folder of your copy.
+>
+> Not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Raven Software or Activision, nor by the JK2MV or MVSDK developers. Star Wars and Jedi Knight are trademarks of their respective owners.
 
-1. To provide an open source JK2 multiplayer client/server distribution for modern systems.
-2. To support all three major JK2 multiplayer versions: 1.02, 1.03 and 1.04.
-3. To benefit JK2 multiplayer community by providing necessary engine bugfixes, enchancements and changes to keep the game playable online using JK2MV.
-4. To benefit JK2 modding community by providing engine bugfixes, enchancements and documentation.
-5. To maintain compatibility with modifications created for original JK2 client/server.
+## What this fork adds
 
-Note that MVSDK is a separate project with its own goals.
+| | |
+|---|---|
+| **Online through Warpzone** | Host a game from the in-game WARPZONE menu or the Warpzone launcher, friends join by code, invite or the room list. No port forwarding, no server browser: the engine's own netcode runs through the Warpzone room. Public, code-only and friends-only rooms, spectators, a ranked ladder for duels and Bookends. |
+| **Bookends** | A free-for-all mode where the first and the final kill of every round must be a human player; bots are fine in between. A wrong kill, or falling to -3 points, loses the round. The scoreboard counts the rounds each player has won. |
+| **Split screen** | Up to four players on one screen, each with a controller and a view of their own, offline and in Warpzone rooms. |
+| **Controllers** | Game controllers work everywhere, with Xbox, PlayStation and Nintendo button glyphs in the menus and hints. |
+| **Android** | An arm64 build with touch controls (move stick, look by dragging, buttons for attack, Force powers and more), or play with a controller. |
+| **Warpzone features** | Achievements, replays of every match, friends, settings that follow your Warpzone account, mods (maps and player models) and switching to another Warpzone game without leaving the room. |
+| **Six languages** | The fork's own text in English, German, French, Spanish, Russian and Simplified Chinese. |
 
-# Howto Build JK2MV
+<p align="center">
+  <img src="docs/screenshots/split-screen.jpg" alt="Four players in split screen" width="49%">
+  <img src="docs/screenshots/warpzone-menu.jpg" alt="The WARPZONE menu: host or join a game" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/bookends.jpg" alt="A Bookends match: the HUD line counts the round" width="49%">
+</p>
 
-1. Clone the JK2MV repository
-Clone the JK2MV repository including submodules:
-	* `git clone --recursive https://github.com/mvdevs/jk2mv`
-2. Get CMake from either https://cmake.org or, in case of Linux, from the repositories of your distribution.
-3. Dependencies
- 	* Windows: Requires at least Visual Studio 2013, required libraries are shipped with JK2MV in the `libs` directory.
-		* If you plan to build the installer package get NSIS from http://nsis.sourceforge.net
-	* Linux/FreeBSD: OpenGL, OpenAL, SDL2 and depending on your configuration libjpeg, libpng, libminizip, zlib.
-		* Ubuntu/Debian: `apt-get install git debhelper devscripts libsdl2-dev libgl1-mesa-dev libopenal-dev libjpeg-dev libpng-dev zlib1g-dev libminizip-dev`
-		* Fedora: `dnf install git SDL2-devel mesa-libGL-devel openal-soft-devel libjpeg-turbo-devel libpng-devel zlib-devel minizip-devel`
-	* MacOSX: XCode on MacOSX >= 10.9
-		* Configure / Build SDL2:
-			1. `curl -O https://www.libsdl.org/release/SDL2-2.0.10.tar.gz`
-			2. `tar xzf SDL2-2.0.10.tar.gz && cd SDL2-2.0.10/Xcode/SDL`
-			4. `sed -i -e 's/@rpath//g' SDL.xcodeproj/project.pbxproj` (packaging fails otherwise)
-			5. `xcodebuild -configuration Release`
-			6. `mkdir -p ~/Library/Frameworks/`
-			7. ``ln -s `pwd`/build/Release/SDL2.framework ~/Library/Frameworks``
-4. Configuration
-	* Either
-		* Use the CMake GUI to configure JK2MV
-		* Generate the default configuration by using the build scripts in the `build` directory.
-	* Important Options
-		* `BuildPortableVersion` Build portable version (does not read or write files from your user/home directory)
-		* `BuildMVMP` Whether to create targets for the client (jk2mvmp & jk2mvmenu)
-		* `BuildMVDED` Whether to create targets for the dedicated server (jk2mvded)
-		* `BuildMVSDK` Whether to build and integrate the mvsdk modules.
-		* `CMAKE_BUILD_TYPE=Debug/Release` Build for development/release.
-5. Building
-	* Unix-Makefiles
-		* `make` Build all previously selected binaries.
-		* `make install` Installs JK2MV to `/usr` on Linux. On MacOSX it finishes the App-Package.
-		* `make package` Generates rpm/deb packages on Linux and a dmg image on MacOSX.
+## Install and play
 
-# Contributing
+The easy way is the **Warpzone launcher** from [warpzone.gg](https://warpzone.gg): it installs and updates the game, finds your Jedi Outcast (Steam or GOG) or asks for its `GameData` folder, and starts online games.
 
-Code contributions are welcome as GitHub pull requests, however they must meet some conditions:
+Or download a package from the [releases](https://github.com/warpzone-gg/gamefork-jk2mv/releases):
 
-1. Change must adhere to general project goals outlined earlier.
-2. Source code must pass a review from JK2MV maintainer.
-3. Source code must be published under GPL2 licence.
+| Platform | Package | Start |
+|---|---|---|
+| Linux x86_64 (and Steam Deck) | `jedi-outcast-<version>-linux-x86_64.tar.gz` | `jedi-outcast/jedi-outcast` |
+| Windows x64 | `jedi-outcast-<version>-windows-x64.zip` | `jedi-outcast\jk2mvmp.exe` |
+| macOS 11+ (Apple Silicon and Intel) | `jedi-outcast-<version>-macos-universal.tar.gz` | `jedi-outcast/jk2mvmp.app` |
+| Android 7+ (arm64) | `jedi-outcast-<version>-android.apk` | asks for the game files on the first start |
 
-When in doubt, it is best to ask JK2MV developers directly if your idea has a chance of being accepted.
+Started on its own, the game looks for your copy in the usual Steam folders; set `WARPZONE_DATA_JK2` to your `GameData` folder (or the game folder that contains it) if it lives somewhere else. Settings and saves go to `~/.jk2wz` (Linux), `Documents\jk2wz` (Windows) or `~/Library/Application Support/jk2wz` (macOS).
 
-# License
-JK2MV is licensed under GPLv2 as free software. You are free to use, modify and redistribute JK2MV following the terms in the LICENSE file. Please be aware of the implications of the GPLv2 licence. In short, be prepared to share your code under the same GPLv2 licence.
+**macOS, first start:** the app is signed ad hoc but not notarized (there is no Apple developer account behind it). Installed by the Warpzone launcher it starts directly. A downloaded copy needs right-click → *Open* the first time; on macOS 15 open it once, then allow it under *System Settings → Privacy & Security → Open Anyway*.
 
-# Credits
-- openjk (https://github.com/JACoders/OpenJK) (SDL port, engine fixes, improvements etc.)
-- ioq3 (https://github.com/ioquake/ioq3/) (SDL port, x64 qvm, engine fixes, improvements etc.)
-- xLAva (https://github.com/xLAva/JediOutcastLinux) (openal fixes)
-- Thoroughbred-Of-Sin (http://thoroughbred-of-sin.deviantart.com/) (icon)
+### Online
 
-# Maintainers
+In the main menu, **WARPZONE** opens the online page: host a game (mode, map, bots, who may join) or join one by code, from the room list or through a friend. The same works from the console:
 
-- Daggo
-- fau
-- ouned
+```
+wz_host [map]      open a room and start a Bookends game (bots fill up)
+wz_join <code>     join a room by its code
+wz_rooms           list the open rooms
+wz_leave           leave the room
+```
 
-JK2MV maintainers can be contacted on GitHub or on JK2 Discord server.
+Players in a room can also join from the Warpzone launcher. Everybody needs their own copy of the game.
 
-![JK2 Discord](https://discordapp.com/api/guilds/220358272538902528/widget.png?style=banner2)
+## Building
+
+The release workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) is the reference: it builds every platform from a tag. Locally:
+
+**Linux** (Debian 12 / Ubuntu 22.04 or newer):
+
+```sh
+sudo apt install build-essential cmake ninja-build git curl python3 file libsdl2-dev libgl-dev libasound2-dev libpulse-dev
+scripts/build-release.sh linux        # dist/<version>/jedi-outcast-<version>-linux-x86_64.tar.gz
+```
+
+**Windows** (cross-built on Linux with MinGW-w64, after the Linux build, which makes the QVMs):
+
+```sh
+sudo apt install g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+scripts/build-release.sh windows      # dist/<version>/jedi-outcast-<version>-windows-x64.zip
+```
+
+**macOS** (Xcode command line tools and Homebrew):
+
+```sh
+brew install cmake ninja sdl2
+scripts/build-macos.sh                # dist/<version>/jedi-outcast-<version>-macos-<arch>.tar.gz
+```
+
+**Android** (after the Linux build; JDK 17, Android SDK build-tools 34 and platform 34, NDK 27.2.12479018 in `ANDROID_HOME`):
+
+```sh
+scripts/build-release.sh android      # dist/<version>/jedi-outcast-<version>-android.apk
+```
+
+The build fetches [libwarpzone](https://github.com/warpzone-gg/warpzone) (the Warpzone client library) from a pinned release of the Warpzone platform (`scripts/libwarpzone.sh`). Without it (`-DBuildWarpzone=OFF`, or no package found) the engine builds without online play. The upstream JK2MV build notes are in [README.jk2mv.md](README.jk2mv.md).
+
+### Where things are
+
+- `src/qcommon/net_warpzone.cpp`: online play through Warpzone rooms, game switching, accounts, achievements.
+- `src/client/cl_split.cpp`: split screen.
+- `src/sys/sys_warpzone.cpp`, `src/sys/sys_android.cpp`, `android/`: the Warpzone edition's paths and the Android app.
+- `src/mvsdk/`: MVSDK (game, cgame, ui), vendored as a git subtree, with the Bookends mode (`code/game/g_bookends.c`) and the Warpzone menus (`code/ui/ui_wzmenu.c`).
+- `assets/`: the engine's own menus, fonts and icons (no original game data).
+- `packaging/warpzone/jedi-outcast.toml`: the game's Warpzone descriptor.
+
+## Contributing
+
+Issues and pull requests are welcome. Bugs that are not about this fork's additions are best reported to [JK2MV](https://github.com/mvdevs/jk2mv/issues) or [MVSDK](https://github.com/mvdevs/mvsdk/issues) directly.
+
+## Licence
+
+GPL-2.0, like JK2MV and MVSDK: see [LICENSE](LICENSE) and [src/mvsdk/LICENSE.txt](src/mvsdk/LICENSE.txt). Our changes are under the same licence. libwarpzone is MIT/Apache-2.0; the fonts for Cyrillic and Chinese text are drawn from Noto Sans SC (SIL Open Font License, `packaging/licenses/`).

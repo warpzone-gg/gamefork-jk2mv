@@ -87,7 +87,7 @@ void Netchan_TransmitNextFragment(netchan_t *chan) {
 
 	// send the qport if we are a client
 	if (chan->sock == NS_CLIENT) {
-		MSG_WriteShort(&send, qport->integer);
+		MSG_WriteShort(&send, chan->qport);	// JK2 Warpzone: the channel's own (split screen players differ)
 	}
 
 	// copy the reliable message to the packet first
@@ -164,7 +164,7 @@ void Netchan_Transmit(netchan_t *chan, int length, const byte *data) {
 
 	// send the qport if we are a client
 	if (chan->sock == NS_CLIENT) {
-		MSG_WriteShort(&send, qport->integer);
+		MSG_WriteShort(&send, chan->qport);	// JK2 Warpzone: the channel's own (split screen players differ)
 	}
 
 	MSG_WriteData(&send, data, length);
@@ -371,7 +371,10 @@ qboolean NET_CompareBaseAdrMask(netadr_t a, netadr_t b, int netmask) {
 		return qfalse;
 
 	if (a.type == NA_LOOPBACK)
-		return qtrue;
+		return (qboolean)(a.ip[0] == b.ip[0]);	// JK2 Warpzone: the split screen seat
+
+	if (a.type == NA_WARPZONE)
+		return (qboolean)(a.ipi == b.ipi);
 
 	if (a.type == NA_IP) {
 		addra = (byte *)&a.ip;
@@ -423,6 +426,8 @@ const char	*NET_AdrToString(netadr_t a) {
 	} else if (a.type == NA_IP) {
 		Com_sprintf(s, sizeof(s), "%i.%i.%i.%i:%hu",
 			a.ip[0], a.ip[1], a.ip[2], a.ip[3], BigShort(a.port));
+	} else if (a.type == NA_WARPZONE) {
+		Com_sprintf(s, sizeof(s), "wz:%u", (unsigned)a.ipi);
 	} else if (a.type == NA_BAD) {
 		Com_sprintf(s, sizeof(s), "BAD");
 	}
@@ -436,13 +441,16 @@ qboolean	NET_CompareAdr(netadr_t a, netadr_t b) {
 		return qfalse;
 
 	if (a.type == NA_LOOPBACK)
-		return qtrue;
+		return (qboolean)(a.ip[0] == b.ip[0]);	// JK2 Warpzone: the split screen seat
 
 	if (a.type == NA_IP) {
 		if ((memcmp(a.ip, b.ip, 4) == 0) && a.port == b.port)
 			return qtrue;
 		return qfalse;
 	}
+
+	if (a.type == NA_WARPZONE)	// the peer and its split screen seat (port 1 + seat)
+		return (qboolean)(a.ipi == b.ipi && a.port == b.port);
 
 	Com_Printf("NET_CompareAdr: bad address type\n");
 	return qfalse;
@@ -465,11 +473,12 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 
 // there needs to be enough loopback messages to hold a complete
 // gamestate of maximum size
-#define	MAX_LOOPBACK	16
+#define	MAX_LOOPBACK	64
 
 typedef struct loopmsg_s {
 	byte	data[MAX_PACKETLEN];
 	int		datalen;
+	int		seat;
 } loopmsg_t;
 
 typedef struct loopback_s {
@@ -477,14 +486,21 @@ typedef struct loopback_s {
 	int			get, send;
 } loopback_t;
 
-static loopback_t	loopbacks[2];
+// JK2 Warpzone split screen: every local player has a client of its own. They all
+// talk to the local server through the loopback, each with its own queue to the
+// client side; the server tells them apart by the seat in their address (ip[0]).
+// net_clientSeat is the client the client code works for right now (CL_SeatSwitch).
+#define	MAX_LOOP_SEATS	4
+int					net_clientSeat;
+static loopback_t	loopServer;
+static loopback_t	loopClients[MAX_LOOP_SEATS];
 
 
 qboolean	NET_GetLoopPacket(netsrc_t sock, netadr_t *net_from, msg_t *net_message) {
 	int		i;
 	loopback_t	*loop;
 
-	loop = &loopbacks[sock];
+	loop = sock == NS_SERVER ? &loopServer : &loopClients[net_clientSeat & (MAX_LOOP_SEATS - 1)];
 
 	if (loop->send - loop->get > MAX_LOOPBACK)
 		loop->get = loop->send - MAX_LOOPBACK;
@@ -499,6 +515,7 @@ qboolean	NET_GetLoopPacket(netsrc_t sock, netadr_t *net_from, msg_t *net_message
 	net_message->cursize = loop->msgs[i].datalen;
 	Com_Memset(net_from, 0, sizeof(*net_from));
 	net_from->type = NA_LOOPBACK;
+	net_from->ip[0] = (byte)loop->msgs[i].seat;
 	return qtrue;
 
 }
@@ -508,13 +525,14 @@ void NET_SendLoopPacket(netsrc_t sock, int length, const void *data, netadr_t to
 	int		i;
 	loopback_t	*loop;
 
-	loop = &loopbacks[sock ^ 1];
+	loop = sock == NS_CLIENT ? &loopServer : &loopClients[to.ip[0] & (MAX_LOOP_SEATS - 1)];
 
 	i = loop->send & (MAX_LOOPBACK - 1);
 	loop->send++;
 
 	Com_Memcpy(loop->msgs[i].data, data, length);
 	loop->msgs[i].datalen = length;
+	loop->msgs[i].seat = sock == NS_CLIENT ? net_clientSeat : 0;
 }
 
 //=============================================================================
@@ -535,6 +553,11 @@ void NET_SendPacket(netsrc_t sock, int length, const void *data, netadr_t to) {
 		return;
 	}
 	if (to.type == NA_BAD) {
+		return;
+	}
+	if (to.type == NA_WARPZONE) {
+		// JK2 Warpzone split screen: which local player's client sends, or which one the server sends to
+		WZ_SendPacket(length, data, to, sock == NS_CLIENT ? net_clientSeat : BigShort(to.port) - 1);
 		return;
 	}
 
@@ -613,6 +636,15 @@ qboolean	NET_StringToAdr(const char *s, netadr_t *a) {
 	if (!strcmp(s, "localhost")) {
 		Com_Memset(a, 0, sizeof(*a));
 		a->type = NA_LOOPBACK;
+		return qtrue;
+	}
+
+	// "wz:<peer>": a peer in the current Warpzone room
+	if (!Q_stricmpn(s, "wz:", 3)) {
+		Com_Memset(a, 0, sizeof(*a));
+		a->type = NA_WARPZONE;
+		a->ipi = (int32_t)strtoul(s + 3, NULL, 10);
+		a->port = BigShort(1);
 		return qtrue;
 	}
 

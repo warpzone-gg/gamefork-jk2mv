@@ -457,6 +457,7 @@ private:
 
 	// List of scheduled effects that will need to be created at the correct time.
 	TScheduledEffect	mFxSchedule;
+	TScheduledEffect	mSeatSchedule[4];	// JK2 Warpzone split screen: the other seats' lists
 
 
 	// Private function prototypes
@@ -512,6 +513,8 @@ public:
 	void	AddScheduledEffects( void );								// call once per CGame frame
 
 	int		NumScheduledFx()	{ return (int)mFxSchedule.size();	}
+	// JK2 Warpzone split screen: every seat has its own scheduled effects
+	void	SeatSwitch( int from, int to ) { mSeatSchedule[from].swap( mFxSchedule ); mFxSchedule.swap( mSeatSchedule[to] ); }
 	void	Clean(bool bRemoveTemplates = true, int idToPreserve = 0);	// clean out the system
 
 	// FX Override functions

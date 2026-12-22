@@ -1,0 +1,167 @@
+// JK2 Warpzone: REPLAYS, every match recorded as a demo (our own menu, GPLv2).
+// The engine records each match into demos/<date>_<time>_<map> (wz_replays 1) and
+// keeps the newest 40; this page lists them, newest first, and plays one.
+{
+	menuDef
+	{
+		name					"warpReplaysMenu"
+		fullScreen				1
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		descX					320
+		descY					424
+		descScale				0.8
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+		onOpen 					{ uiScript LoadDemos ; setfocus wz_replaylist }
+		onESC 					{ play "sound/interface/esc.wav" ; close warpReplaysMenu ; open warpzoneMenu }
+
+		itemDef
+		{
+			name				frame_pic
+			style				WINDOW_STYLE_SHADER
+			rect				0 0 640 480
+			background			"gfx/menus/menu1"
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"REPLAYS"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 70 480 20
+			font				2
+			textscale			1.1
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"Every match you play is recorded here. The newest 40 are kept."
+			style				WINDOW_STYLE_EMPTY
+			rect				130 100 480 20
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_replaylist
+			rect				130 126 480 272
+			type				ITEM_TYPE_LISTBOX
+			style				WINDOW_STYLE_FILLED
+			elementwidth		480
+			elementheight		20
+			font				2
+			textscale			0.7
+			elementtype			LISTBOX_TEXT
+			feeder				FEEDER_DEMOS
+			textalign			3
+			textaligny			14
+			border				1
+			bordercolor			.5 .5 .5 .5
+			outlinecolor		0.2 0.5 0.8 0.5
+			forecolor			1 1 1 1
+			backcolor			0 0 .3 .35
+			descText			"Pick a match and watch it. START or B ends the replay."
+			visible				1
+			doubleclick
+			{
+				play			"sound/interface/button1.wav" ;
+				uiScript RunDemo
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			303
+			special				0
+			rect				120 44 400 18
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_backbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				115 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_backbutton
+			text				"BACK"
+			descText			"Back to the Warpzone menu."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				115 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_backbutton_glow }
+			mouseExit { hide wz_backbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close warpReplaysMenu ; open warpzoneMenu
+			}
+		}
+
+		itemDef
+		{
+			name				wz_watchbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				395 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_watchbutton
+			text				"WATCH"
+			descText			"Watch the selected match."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				395 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_watchbutton_glow }
+			mouseExit { hide wz_watchbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				uiScript RunDemo
+			}
+		}
+	}
+}

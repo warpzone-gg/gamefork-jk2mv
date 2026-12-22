@@ -149,7 +149,12 @@ typedef struct {
 	char			*mSharedMemory;
 } clientActive_t;
 
-extern	clientActive_t		cl;
+// JK2 Warpzone split screen: every local player (seat) has its own clientActive_t and
+// clientConnection_t; cl and clc are the ones of the seat the client works for right
+// now (CL_SeatSwitch, cl_split.cpp). Seat 0 is the usual one.
+#define	MAX_SPLIT_SEATS	4
+extern	clientActive_t		*cl_seatCl;
+#define	cl	(*cl_seatCl)
 
 /*
 =============================================================================
@@ -233,7 +238,8 @@ typedef struct {
 	qboolean	gotStatus;
 } clientConnection_t;
 
-extern	clientConnection_t clc;
+extern	clientConnection_t *cl_seatClc;
+#define	clc	(*cl_seatClc)
 
 /*
 ==================================================================
@@ -517,6 +523,42 @@ typedef struct {
 	qboolean	wasPressed;		// set when down, not cleared when up
 } kbutton_t;
 
+// JK2 Warpzone split screen: the input state of one seat (cl_input.cpp), swapped by CL_SeatSwitch
+typedef struct {
+	kbutton_t	keys[14];		// in_left .. in_down
+	kbutton_t	buttons[16];
+	qboolean	mlooking;
+	unsigned	frameMsec;
+	int			oldFrameTime;
+	qboolean	padSticks;
+} clInputState_t;
+// cl_split.cpp: split screen (couch mode), up to MAX_SPLIT_SEATS players on one screen
+int			CL_SeatCurrent( void );
+int			CL_SeatSwitch( int to );
+clientActive_t		*CL_SeatCl( int seat );
+clientConnection_t	*CL_SeatClc( int seat );
+void		CL_SeatKeyEvent( int seat, int key, qboolean down, int time );
+void		CL_SeatJoystickEvent( int seat, int axis, int value );
+void		CL_SeatAddCommand( const char *text );
+void		CL_SeatDropped( const char *reason );
+void		CL_SeatGamestateReady( void );
+void		CL_SplitShutdownCGames( void );
+void		CL_SplitDisconnectSeats( void );
+void		CL_SplitGLConfig( vmglconfig_t *config );
+void		CL_SplitFrame( void );
+qboolean	CL_SplitRender( stereoFrame_t stereo );
+qboolean	CL_SplitActive( void );
+void		CL_SplitInit( void );
+const char	*CL_UserinfoString( void );
+int			CL_SplitSeatForPad( int pad, int pads );
+void		CL_SendPureChecksums( void );
+void		CL_CheckForResend( void );
+void		CL_InitCGame( void );
+void		CL_CGameRendering( stereoFrame_t stereo );
+
+void CL_InputSave( clInputState_t *st );
+void CL_InputLoad( const clInputState_t *st );
+
 void CL_InitInput (void);
 void CL_SendCmd (void);
 void CL_ClearState (void);
@@ -634,6 +676,7 @@ void CL_InitUI(qboolean mainMenu);
 void CL_ShutdownUI( void );
 void CL_InitMVMenu( void );
 int Key_GetCatcher( void );
+extern qboolean in_padSticks;	// JK2 Warpzone: a game controller is open (cl_input.cpp CL_GamepadMove)
 void Key_SetCatcher( int catcher );
 void LAN_LoadCachedServers();
 void LAN_SaveServersToCache();
@@ -652,6 +695,7 @@ extern void demoAutoSaveLast_f(void);
 extern void demoAutoComplete(void);
 extern void demoAutoRecord(void);
 extern void demoAutoInit(void);
+extern qboolean demoAutoEnabled(void);
 
 //
 // cl_avi.c

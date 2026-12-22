@@ -1007,6 +1007,7 @@ typedef struct {
 	qboolean	skyRenderedThisView;	// flag for drawing sun
 
 	qboolean	projection2D;	// if qtrue, drawstretchpic doesn't need to change modes
+	int			rect2D[4];		// JK2 Warpzone split screen: 2D viewport (drawable, top left); [2] = 0: whole
 	union {
 		byte		color2D[4];
 		uint32_t	color2Dui;
@@ -1846,6 +1847,12 @@ typedef struct {
 	GLenum	format;
 } readPixelsCommand_t;
 
+// JK2 Warpzone split screen: where the 2D (640x480) screen of the next draws goes
+typedef struct {
+	int		commandId;
+	int		x, y, w, h;		// drawable pixels, top left; w = 0: the whole window
+} set2DRectCommand_t;
+
 typedef enum {
 	RC_END_OF_LIST,
 	RC_SET_COLOR,
@@ -1857,6 +1864,7 @@ typedef enum {
 	RC_WORLD_EFFECTS,
 	RC_GAMMA_CORRECTION,
 	RC_READ_PIXELS,
+	RC_SET_2D_RECT,
 } renderCommand_t;
 
 
@@ -1897,6 +1905,8 @@ void RB_ExecuteRenderCommands( const void *data );
 void R_AddDrawSurfCmd( drawSurf_t *drawSurfs, int numDrawSurfs );
 
 void RE_SetColor( const vec4_t rgba );
+void RE_SetSplitRect( int x, int y, int w, int h );
+extern int r_splitRect[4];
 void RE_StretchPic ( float x, float y, float w, float h, float s1, float t1,
 	float s2, float t2, qhandle_t hShader, float xadjust, float yadjust );
 void RE_RotatePic ( float x, float y, float w, float h, float s1, float t1,

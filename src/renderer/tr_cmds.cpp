@@ -175,6 +175,42 @@ void	R_AddDrawSurfCmd( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 
 /*
 =============
+RE_SetSplitRect
+
+JK2 Warpzone split screen: the part of the window (window coordinates, top
+left) the next scenes and 2D draws go to; w = 0 is the whole window again.
+Scenes are moved there (RE_RenderScene), the 640x480 screen is squeezed into it.
+=============
+*/
+int r_splitRect[4];
+
+void RE_SetSplitRect( int x, int y, int w, int h ) {
+	set2DRectCommand_t	*cmd;
+	float xscale, yscale;
+
+	if ( !tr.registered ) {
+		return;
+	}
+	r_splitRect[0] = x;
+	r_splitRect[1] = y;
+	r_splitRect[2] = w;
+	r_splitRect[3] = h;
+
+	cmd = (set2DRectCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	if ( !cmd ) {
+		return;
+	}
+	xscale = glConfig.winWidth > 0 ? (float)glConfig.vidWidth / glConfig.winWidth : 1.0f;
+	yscale = glConfig.winHeight > 0 ? (float)glConfig.vidHeight / glConfig.winHeight : 1.0f;
+	cmd->commandId = RC_SET_2D_RECT;
+	cmd->x = (int)roundf( x * xscale );
+	cmd->y = (int)roundf( y * yscale );
+	cmd->w = w > 0 ? (int)roundf( w * xscale ) : 0;
+	cmd->h = w > 0 ? (int)roundf( h * yscale ) : 0;
+}
+
+/*
+=============
 RE_SetColor
 
 Passing NULL will set the color to white
@@ -440,6 +476,11 @@ void RE_BeginFrame( stereoFrame_t stereoFrame, qboolean skipBackend ) {
 		} else {
 			cmd->buffer = (int)GL_BACK;
 		}
+	}
+
+	// JK2 Warpzone: every frame starts on the whole window (split screen sets its parts)
+	if ( r_splitRect[2] ) {
+		RE_SetSplitRect( 0, 0, 0, 0 );
 	}
 }
 

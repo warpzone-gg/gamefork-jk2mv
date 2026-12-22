@@ -4,6 +4,9 @@
 #include "../sys/sys_local.h"
 #include "../renderer/tr_public.h"
 #include "sdl_icon.h"
+#ifdef WZ_ANDROID
+#include <gl4esinit.h>	// gl4es: the renderer's OpenGL 1.x on GLES 2
+#endif
 
 #define CLIENT_WINDOW_TITLE "JK2MV"
 
@@ -19,6 +22,11 @@ enum rserr_t
 
 static SDL_Window *screen = NULL;
 static SDL_GLContext opengl_context;
+#ifdef WZ_ANDROID
+static void WZ_GL4ES_MainFBSize( int *width, int *height ) {
+	SDL_GL_GetDrawableSize( screen, width, height );
+}
+#endif
 static float displayAspect;
 static int	displayIndex;
 static float displayBaseScale;
@@ -566,7 +574,8 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 	int samples;
 	int i = 0;
 	SDL_Surface *icon = NULL;
-	Uint32 flags = SDL_WINDOW_SHOWN;
+	// Warpzone seamless switch: a game started in standby stays hidden until it takes over
+	Uint32 flags = WZ_WarpHidden() ? SDL_WINDOW_HIDDEN : SDL_WINDOW_SHOWN;
 	SDL_DisplayMode desktopMode;
 	int display = 0;
 	int x = SDL_WINDOWPOS_CENTERED, y = SDL_WINDOWPOS_CENTERED;
@@ -812,6 +821,13 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 
 			SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
 			SDL_GL_SetAttribute( SDL_GL_ACCELERATED_VISUAL, !r_allowsoftwaregl->integer);
+#ifdef WZ_ANDROID
+			SDL_GL_SetAttribute( SDL_GL_CONTEXT_MAJOR_VERSION, 2 );
+			SDL_GL_SetAttribute( SDL_GL_CONTEXT_MINOR_VERSION, 0 );
+			SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES );
+			SDL_GL_SetAttribute( SDL_GL_STEREO, 0 );
+			glConfig->stereoEnabled = qfalse;
+#endif
 
 			if( ( screen = SDL_CreateWindow( windowTitle, x, y,
 					winWidth, winHeight, flags ) ) == NULL )
@@ -862,6 +878,18 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 				Com_Printf( "SDL_GL_CreateContext failed: %s\n", SDL_GetError( ) );
 				continue;
 			}
+#ifdef WZ_ANDROID
+			{
+				static qboolean gl4esReady;
+				if ( !gl4esReady ) {
+					// gl4es without its own EGL: it works in SDL's context, current now
+					set_getprocaddress( SDL_GL_GetProcAddress );
+					set_getmainfbsize( WZ_GL4ES_MainFBSize );
+					initialize_gl4es();
+					gl4esReady = qtrue;
+				}
+			}
+#endif
 
 			if ( SDL_GL_SetSwapInterval( r_swapInterval->integer ) == -1 )
 			{
@@ -1003,7 +1031,11 @@ window_t WIN_Init( const windowDesc_t *windowDesc, glconfig_t *glConfig )
 	r_centerWindow		= Cvar_Get( "r_centerWindow",		"0",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	r_customwidth		= Cvar_Get( "r_customwidth",		"1600",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	r_customheight		= Cvar_Get( "r_customheight",		"1024",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
+#ifdef WZ_ANDROID
+	r_swapInterval		= Cvar_Get( "r_swapInterval",		"1",		CVAR_ARCHIVE | CVAR_GLOBAL );
+#else
 	r_swapInterval		= Cvar_Get( "r_swapInterval",		"0",		CVAR_ARCHIVE | CVAR_GLOBAL );
+#endif
 	r_stereo			= Cvar_Get( "r_stereo",				"0",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	r_mode				= Cvar_Get( "r_mode",				"-2",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	r_displayRefresh	= Cvar_Get( "r_displayRefresh",		"0",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
@@ -1167,6 +1199,9 @@ void WIN_SetGamma( glconfig_t *glConfig, byte red[256], byte green[256], byte bl
 
 void *WIN_GL_GetProcAddress( const char *proc )
 {
+#ifdef WZ_ANDROID
+	return gl4es_GetProcAddress( proc );
+#endif
 	return SDL_GL_GetProcAddress( proc );
 }
 
@@ -1180,4 +1215,25 @@ void WIN_SetTaskbarState(tbstate_t state, uint64_t current, uint64_t total) {
 #ifdef SDL_VIDEO_DRIVER_WINDOWS
 	Sys_SetTaskbarState(info.info.win.window, state, current, total);
 #endif
+}
+
+/*
+===============
+WIN_SetVisible
+
+Warpzone seamless switch: show and raise the window at the take-over, hide it
+when the other game took over.
+===============
+*/
+void WIN_SetVisible( qboolean visible ) {
+	if ( !screen ) {
+		return;
+	}
+	if ( visible ) {
+		SDL_ShowWindow( screen );
+		SDL_RaiseWindow( screen );
+	} else {
+		SDL_HideWindow( screen );
+	}
+	SDL_PumpEvents();
 }

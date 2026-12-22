@@ -390,6 +390,13 @@ void WP_InitForcePowers( gentity_t *ent )
 		ent->client->sess.setForce = qtrue;
 	}
 
+	// JK2 Warpzone: in Warpzone games (g_wzQuickJoin) players come straight into the
+	// game with the force setup they have; the force menu stays in the in-game menu
+	if (g_wzQuickJoin.integer && !warnClient)
+	{
+		ent->client->sess.setForce = qtrue;
+	}
+
 	if (warnClient || !ent->client->sess.setForce)
 	{ //the client's rank is too high for the server and has been autocapped, so tell them
 		if (g_gametype.integer != GT_HOLOCRON && g_gametype.integer != GT_JEDIMASTER)
@@ -404,7 +411,7 @@ void WP_InitForcePowers( gentity_t *ent )
 #endif
 			didEvent = qtrue;
 
-			if (!(ent->r.svFlags & SVF_BOT) && g_gametype.integer != GT_TOURNAMENT)
+			if (!(ent->r.svFlags & SVF_BOT) && g_gametype.integer != GT_TOURNAMENT && !g_wzQuickJoin.integer)
 			{
 				if (g_gametype.integer < GT_TEAM || !g_teamAutoJoin.integer)
 				{
@@ -427,7 +434,7 @@ void WP_InitForcePowers( gentity_t *ent )
 #else
 			//Event isn't very reliable, I made it a string. This way I can send it to just one
 			//client also, as opposed to making a broadcast event.
-			trap_SendServerCommand(ent->s.number, va("nfr %i %i %i", maxRank, 1, ent->client->sess.sessionTeam));
+			trap_SendServerCommand(ent->s.number, va("nfr %i %i %i", maxRank, g_wzQuickJoin.integer ? 0 : 1, ent->client->sess.sessionTeam));
 			//Arg1 is new max rank, arg2 is non-0 if force menu should be shown, arg3 is the current team
 #endif
 		}

@@ -1,0 +1,33 @@
+# Builds Linux and Windows on every push to main and every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: debian:12
+    steps:
+      - name: Packages
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential cmake ninja-build git ca-certificates curl \
+            python3 file libsdl2-dev libgl-dev libasound2-dev libpulse-dev \
+            g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .toolchain/openal-linux
+          key: openal-linux-${{ hashFiles('scripts/fetch-toolchain.sh') }}
+      - name: Linux
+        run: scripts/build-release.sh linux
+      - name: Windows
+        run: scripts/build-release.sh windows

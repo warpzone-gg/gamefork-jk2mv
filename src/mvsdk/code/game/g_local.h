@@ -338,6 +338,11 @@ typedef struct {
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
 	qboolean	botDelayed;			// Is ClientBegin still outstanding for this bot, because it was delayed?
+	int			bookendsPoints;		// Bookends mode: points in the current round
+	int			bookendsKills;		// Bookends mode: kills in the current round
+	int			bookendsRound;		// Bookends mode: number of the current round
+	int			wzSpree;			// Warpzone achievements: kills since the last death
+	int			wzAchSent;			// achievements already sent this map (bits of wzAch_t)
 } clientPersistant_t;
 
 
@@ -891,6 +896,10 @@ void G_InitBots( qboolean restart );
 char *G_GetBotInfoByNumber( int num );
 char *G_GetBotInfoByName( const char *name );
 void G_CheckBotSpawn( void );
+void G_AddRandomBot( int team );
+int G_RemoveRandomBot( int team );
+int G_CountHumanPlayers( int team );
+int G_CountBotPlayers( int team );
 void G_RemoveQueuedBotBegin( int clientNum );
 qboolean G_BotConnect( int clientNum, qboolean restart );
 void Svcmd_AddBot_f( void );
@@ -992,6 +1001,45 @@ extern	vmCvar_t	g_dmflags;
 extern	vmCvar_t	g_maxForceRank;
 extern	vmCvar_t	g_forceBasedTeams;
 extern	vmCvar_t	g_privateDuel;
+extern	vmCvar_t	g_bookends;
+extern	vmCvar_t	g_bookendsTarget;
+extern	vmCvar_t	g_bookendsFloor;
+extern	vmCvar_t	g_bookendsDebugHumans;
+extern	vmCvar_t	g_wzRanked;		// a Warpzone ladder match (duel or Bookends)
+extern	vmCvar_t	g_wzQuickJoin;		// Warpzone games: no force-setup spectator screen on joining
+
+// g_bookends.c
+qboolean Bookends_Active(void);
+void Bookends_PlayerDied(gentity_t *self, gentity_t *attacker);
+void Bookends_ClientBegin(gentity_t *ent);
+void Bookends_ClientEndFrame(gentity_t *ent);
+
+// g_wzach.c: Warpzone achievements
+typedef enum {
+	WZACH_FIRST_KILL, WZACH_SABER_THROW, WZACH_LIGHTNING, WZACH_SPREE, WZACH_MATCH_WIN,
+	WZACH_BOOKENDS_ROUND, WZACH_HAT_TRICK, WZACH_DUELIST, WZACH_FLAG_CAPTURE, WZACH_TOGETHER, WZACH_PUSH_OFF,
+	WZACH_COUNT
+} wzAch_t;
+void WZ_Achieve(gentity_t *ent, wzAch_t ach);
+void WZ_AchKill(gentity_t *self, gentity_t *attacker, int mod);
+void WZ_AchBookendsWon(gentity_t *ent);
+void WZ_AchMatchEnd(void);
+void WZ_RankedMatchEnd(void);
+void WZ_AchTest_f(void);
+
+// g_wzwarp.c (Warpzone warp state)
+void Svcmd_WzSaveState_f(void);
+void Svcmd_WzAi_f(void);
+void WZ_RestoreInit(void);
+void WZ_RestoreClient(gentity_t *ent);
+qboolean WZ_IsWatcherInfo(const char *userinfo);
+qboolean WZ_IsWatcher(int clientNum);
+void WZ_SeatDropped(gentity_t *ent);
+void WZ_SeatBegin(gentity_t *ent);
+qboolean WZ_IsSeatBot(int clientNum);
+int WZ_SeatBotCount(int team, qboolean pending);
+void G_AddSeatBot(int team, const char *altname);
+extern	vmCvar_t	g_wzSeatBots;
 extern	vmCvar_t	g_saberLocking;
 extern	vmCvar_t	g_saberLockFactor;
 extern	vmCvar_t	g_saberTraceSaberFirst;

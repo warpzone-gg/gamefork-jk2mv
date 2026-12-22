@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts JK2 Warpzone with the libraries shipped next to it. SDL2 comes from
+# the system when it has one (it knows the system's display and sound); the
+# bundled copy in lib/fallback is only used when there is none.
+here="$(cd "$(dirname "$0")" && pwd)"
+libs="$here/lib"
+if ! /sbin/ldconfig -p 2>/dev/null | grep -q 'libSDL2-2.0.so.0'; then
+	libs="$libs:$here/lib/fallback"
+fi
+export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$here/jk2mvmp" "$@"

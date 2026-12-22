@@ -720,6 +720,12 @@ void SetTeam( gentity_t *ent, char *s ) {
 		team = TEAM_SPECTATOR;
 	}
 
+	// JK2 Warpzone: a spectator of the room watches and never plays
+	if ( team != TEAM_SPECTATOR && !(ent->r.svFlags & SVF_BOT) && WZ_IsWatcher( clientNum ) ) {
+		trap_SendServerCommand( clientNum, "print \"You are watching this game. Join the room as a player to play.\n\"" );
+		return;
+	}
+
 	//
 	// decide if we will allow the change
 	//

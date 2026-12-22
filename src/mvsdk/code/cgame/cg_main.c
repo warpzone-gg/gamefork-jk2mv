@@ -128,6 +128,7 @@ char *HolocronIcons[] = {
 
 int forceModelModificationCount = -1;
 int widescreenModificationCount = -1;
+int splitLayoutModificationCount = -1;	// JK2 Warpzone split screen
 
 void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum );
 void CG_Shutdown( void );
@@ -517,6 +518,7 @@ vmCvar_t	cg_animBlend;
 vmCvar_t	cg_dismember;
 
 vmCvar_t	cg_widescreen;
+vmCvar_t	wz_splitLayout;	// JK2 Warpzone split screen: the engine changes it when the players on screen change
 vmCvar_t	cg_fovAspectAdjust;
 
 vmCvar_t	cg_thirdPerson;
@@ -682,6 +684,7 @@ static cvarTable_t cvarTable[] = { // bk001129
 	{ &cg_dismember, "cg_dismember", "0", CVAR_ARCHIVE },
 
 	{ &cg_widescreen, "cg_widescreen", "1", CVAR_ARCHIVE },
+	{ &wz_splitLayout, "wz_splitLayout", "1", CVAR_ROM },
 	{ &cg_fovAspectAdjust, "cg_fovAspectAdjust", "0", CVAR_ARCHIVE },
 
 	{ &cg_thirdPerson, "cg_thirdPerson", "0", 0 },
@@ -788,6 +791,7 @@ void CG_RegisterCvars( void ) {
 	forceModelModificationCount = cg_forceModel.modificationCount;
 
 	widescreenModificationCount = cg_widescreen.modificationCount;
+	splitLayoutModificationCount = wz_splitLayout.modificationCount;
 
 	trap_Cvar_Register(NULL, "model", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	//trap_Cvar_Register(NULL, "headmodel", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
@@ -912,6 +916,15 @@ void CG_UpdateCvars( void ) {
 
 	if (widescreenModificationCount != cg_widescreen.modificationCount) {
 		widescreenModificationCount = cg_widescreen.modificationCount;
+		CG_UpdateWidescreen();
+	}
+
+	// JK2 Warpzone split screen: this player's part of the window changed
+	if (splitLayoutModificationCount != wz_splitLayout.modificationCount) {
+		splitLayoutModificationCount = wz_splitLayout.modificationCount;
+		trap_GetGlconfig( &cgs.glconfig );
+		cgs.screenXScale = cgs.glconfig.vidWidth / (float)SCREEN_WIDTH;
+		cgs.screenYScale = cgs.glconfig.vidHeight / (float)SCREEN_HEIGHT;
 		CG_UpdateWidescreen();
 	}
 }

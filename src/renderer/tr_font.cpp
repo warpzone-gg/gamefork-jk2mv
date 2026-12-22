@@ -251,6 +251,97 @@ static int Japanese_InitFields(int &iGlyphTPs, const char *&psLang)
 // ============================================================================
 
 
+// =============================== JK2 Warpzone: Cyrillic and Chinese ======================
+//
+// JK2's fonts have Latin-1 only. Our own UI text in Russian and Chinese comes as
+// UTF-8 (net_warpzone.cpp WZ_ToGame); its glyphs are in one atlas, fonts/wz_intl
+// (.tga + .dat, scripts/gen-font.py from Noto Sans SC), scaled to each font's
+// point size. A UTF-8 sequence is only taken as such when the atlas has the
+// character, so Latin-1 text (single bytes) reads as before.
+
+#define WZ_INTL_BASE	0x01000000u		// AnyLanguage_ReadCharFromString: an atlas glyph
+
+typedef struct {
+	float	x, y, w, h;		// in the atlas (pixels)
+	float	xoff, top, adv;	// left bearing, top above the baseline, advance (pixels at em size)
+} wzIntlGlyph_t;
+
+static bool						wzIntlTried;
+static float					wzIntlEm = 48, wzIntlW = 1024, wzIntlH = 1024;
+static int						wzIntlShader;
+static map<unsigned int, wzIntlGlyph_t>	wzIntlGlyphs;
+
+static void WZ_IntlLoad(void)
+{
+	char *buf = NULL;
+	wzIntlTried = true;
+	if (ri.FS_ReadFile("fonts/wz_intl.dat", (void **)&buf) <= 0 || !buf)
+		return;
+	{
+		const char *p = buf;
+		char name[32];
+		int ver, em, asc, desc, w, h, n = 0;
+		if (sscanf(p, "%31s %d %d %d %d %d %d", name, &ver, &em, &asc, &desc, &w, &h) == 7 && em > 0)
+		{
+			wzIntlEm = (float)em; wzIntlW = (float)w; wzIntlH = (float)h;
+			while ((p = strchr(p, '\n')) != NULL)
+			{
+				unsigned int cp;
+				int gx, gy, gw, gh, xo, top, adv;
+				p++;
+				if (sscanf(p, "%u %d %d %d %d %d %d %d", &cp, &gx, &gy, &gw, &gh, &xo, &top, &adv) == 8)
+				{
+					wzIntlGlyph_t g = { (float)gx, (float)gy, (float)gw, (float)gh, (float)xo, (float)top, (float)adv };
+					wzIntlGlyphs[cp] = g;
+					n++;
+				}
+			}
+		}
+		ri.FS_FreeFile(buf);
+		if (n)
+			wzIntlShader = RE_RegisterShaderNoMip("fonts/wz_intl");
+	}
+}
+
+static const wzIntlGlyph_t *WZ_IntlGlyph(unsigned int cp)
+{
+	map<unsigned int, wzIntlGlyph_t>::const_iterator it;
+	if (!wzIntlTried)
+		WZ_IntlLoad();
+	if (!wzIntlShader)
+		return NULL;
+	it = wzIntlGlyphs.find(cp);
+	return it == wzIntlGlyphs.end() ? NULL : &it->second;
+}
+
+// pixels per atlas pixel for a font (its point size is the em)
+static inline float WZ_IntlScale(const CFontInfo *font, float fScale)
+{
+	return (float)font->GetPointSize() * 0.92f / wzIntlEm * fScale;
+}
+
+// a UTF-8 sequence of a character in the atlas: its code, else 0
+static unsigned int WZ_IntlRead(const byte *s, int *len)
+{
+	unsigned int cp;
+	if (s[0] < 0xC2)
+		return 0;
+	if ((s[0] & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80)
+	{
+		cp = ((s[0] & 0x1F) << 6) | (s[1] & 0x3F);
+		*len = 2;
+	}
+	else if ((s[0] & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80)
+	{
+		cp = ((s[0] & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+		*len = 3;
+	}
+	else
+		return 0;
+	return WZ_IntlGlyph(cp) ? cp : 0;
+}
+
+
 // takes char *, returns integer char at that point, and advances char * on by enough bytes to move
 //	past the letter (either western 1 byte or Asian multi-byte)...
 //
@@ -313,6 +404,23 @@ unsigned int AnyLanguage_ReadCharFromString( const char *psText, int *piAdvanceC
 			}
 
 			return uiLetter;
+		}
+	}
+
+	// JK2 Warpzone: Cyrillic or Chinese in UTF-8 (wz_intl atlas)
+	if ( psString[0] >= 0xC2 )
+	{
+		int iLen;
+		unsigned int uiCode = WZ_IntlRead( psString, &iLen );
+		if ( uiCode )
+		{
+			*piAdvanceCount = iLen;
+			if ( pbIsTrailingPunctuation )
+			{
+				*pbIsTrailingPunctuation = (uiCode == 0x3001 || uiCode == 0x3002 || uiCode == 0xFF0C || uiCode == 0xFF1A ||
+					uiCode == 0xFF01 || uiCode == 0xFF1F || uiCode == 0xFF09) ? qtrue : qfalse;
+			}
+			return WZ_INTL_BASE + uiCode;
 		}
 	}
 
@@ -767,6 +875,12 @@ int RE_Font_StrLenPixels(const char *psText, const int iFontHandle, float fScale
 		int iPixelAdvance;
 
 		constParseText += iAdvanceCount;
+		if (uiLetter >= WZ_INTL_BASE)
+		{
+			const wzIntlGlyph_t *g = WZ_IntlGlyph(uiLetter - WZ_INTL_BASE);
+			if (g) fTotalWidth += g->adv * WZ_IntlScale(curfont, fScale);
+			continue;
+		}
 		iPixelAdvance = curfont->GetLetterHorizAdvance(uiLetter);
 		fTotalWidth += (iPixelAdvance * ((uiLetter > 255) ? fScaleA : fScale));
 	}
@@ -912,6 +1026,19 @@ void RE_Font_DrawString(int ox, int oy, const char *psText, const vec4_t rgba, i
 
 		default:
 			qbThisCharCountsAsLetter = qtrue;
+			if (uiLetter >= WZ_INTL_BASE)
+			{
+				const wzIntlGlyph_t *g = WZ_IntlGlyph(uiLetter - WZ_INTL_BASE);
+				if (g)
+				{
+					const float k = WZ_IntlScale(curfont, fScale);
+					RE_StretchPic(fx + g->xoff * k, foy - g->top * k, g->w * k, g->h * k,
+						g->x / wzIntlW, g->y / wzIntlH, (g->x + g->w) / wzIntlW, (g->y + g->h) / wzIntlH,
+						wzIntlShader, xadjust, yadjust);
+					fx += g->adv * k;
+				}
+				break;
+			}
 			pLetter = curfont->GetLetter( uiLetter, &hShader );			// Description of pLetter
 			if(!pLetter->width)
 			{
@@ -1022,6 +1149,10 @@ void R_InitFonts(void)
 
 void R_ShutdownFonts(void)
 {
+	wzIntlTried = false;	// the shader goes with the renderer
+	wzIntlShader = 0;
+	wzIntlGlyphs.clear();
+
 	for(int i = 1; i < fontIndex; i++)	// entry 0 is reserved for "missing/invalid"
 	{
 		delete fontArray[i];

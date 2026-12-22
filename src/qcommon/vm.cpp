@@ -326,6 +326,7 @@ void VM_LoadSymbols( vm_t *vm ) {
 
 	// load predefined map files for retail modules
 	COM_StripExtension(vm->name, name, sizeof(name));
+	if ( strchr( name, '#' ) ) *strchr( name, '#' ) = 0;	// JK2 Warpzone: split screen instance
 	Com_sprintf(symbols, sizeof( symbols ), "vm/%s.qvm", name);
 	FS_FOpenFileReadHash(symbols, &f, qfalse, &crc);
 	FS_FCloseFile(f);
@@ -534,8 +535,10 @@ vmHeader_t *VM_LoadQVM( vm_t *vm, qboolean alloc)
 		void				*v;
 	} header;
 
-	// load the image
-	Com_sprintf( filename, sizeof(filename), "vm/%s.qvm", vm->name );
+	// load the image (JK2 Warpzone: "cgame#2" is another instance of vm/cgame.qvm, split screen)
+	Com_sprintf( filename, sizeof(filename), "vm/%s", vm->name );
+	if ( strchr( filename, '#' ) ) *strchr( filename, '#' ) = 0;
+	Q_strcat( filename, sizeof(filename), ".qvm" );
 	Com_Printf( "Loading vm file %s...\n", filename );
 
 	FS_ReadFile(filename, &header.v);

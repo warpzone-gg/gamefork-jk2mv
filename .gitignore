@@ -99,3 +99,9 @@ GPATH
 
 # ignore all subdirectories of the build directory
 /build/*/*
+
+# Warpzone builds
+/.toolchain/
+/.signing/
+/dist/
+/scratch/

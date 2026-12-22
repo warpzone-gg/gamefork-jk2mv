@@ -1,0 +1,767 @@
+// JK2 Warpzone: online play through Warpzone rooms (our own menu, GPLv2).
+{
+	menuDef
+	{
+		name					"warpzoneMenu"
+		fullScreen				1
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		descX					320
+		descY					424
+		descScale				0.8
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+		onOpen 					{ exec "wz_refresh" }
+		onESC 					{ play "sound/interface/esc.wav" ; close warpzoneMenu ; open main }
+
+		itemDef
+		{
+			name				frame_pic
+			style				WINDOW_STYLE_SHADER
+			rect				0 0 640 480
+			background			"gfx/menus/menu1"
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"WARPZONE ONLINE"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 70 480 20
+			font				2
+			textscale			1.1
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"PLAYER:"
+			style				WINDOW_STYLE_EMPTY
+			rect				400 72 60 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.65 0.65 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			cvar				"wz_accountName"
+			style				WINDOW_STYLE_EMPTY
+			rect				460 72 150 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			cvar				"wz_status"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 100 480 20
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			cvar				"wz_codeinfo"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 120 480 20
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.6 1 0.6 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"HOST A GAME"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 150 480 20
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.65 0.65 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_mode_item
+			type				ITEM_TYPE_MULTI
+			text				"Mode:"
+			descText			"Bookends: your first and final kill must be a human, bots in between."
+			cvar				"wz_ffa"
+			cvarFloatList
+			{
+				"Bookends"	0
+				"Free For All"	1
+			}
+			rect				150 172 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_map_item
+			type				ITEM_TYPE_MULTI
+			text				"Map:"
+			descText			"The map the game starts on."
+			cvar				"wz_mapNum"
+			cvarFloatList
+			{
+				"Bespin"	0
+				"Death Star"	1
+				"Imperial"	2
+				"Nar Shaddaa Hideout"	3
+				"Nar Shaddaa Streets"	4
+				"Raven"	5
+				"Yavin"	6
+			}
+			rect				150 194 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_modmap_glow
+			style				WINDOW_STYLE_SHADER
+			rect				452 194 170 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			cvar				"wz_modMapLabel"
+			style				WINDOW_STYLE_EMPTY
+			rect				456 196 170 20
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 0.85 0.4 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_modmap
+			descText			"Host on a map from a mod (Mods page of the Warpzone launcher). Click for the next one."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				452 194 170 24
+			visible				1
+			mouseEnter { show wz_modmap_glow }
+			mouseExit { hide wz_modmap_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_modmap_next"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_bots_item
+			type				ITEM_TYPE_MULTI
+			text				"Bots:"
+			descText			"How many players the game fills up with bots."
+			cvar				"wz_botFill"
+			cvarFloatList
+			{
+				"0"	0
+				"2"	2
+				"4"	4
+				"6"	6
+				"8"	8
+				"10"	10
+			}
+			rect				150 216 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_target_item
+			type				ITEM_TYPE_MULTI
+			text				"Bookends target:"
+			descText			"Points that win a Bookends round."
+			cvar				"g_bookendsTarget"
+			cvarFloatList
+			{
+				"3"	3
+				"5"	5
+				"7"	7
+				"10"	10
+			}
+			rect				150 238 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_vis_item
+			type				ITEM_TYPE_MULTI
+			text				"Room:"
+			descText			"Public rooms are listed in the Warpzone launcher; unlisted rooms need the code."
+			cvar				"wz_visNum"
+			cvarFloatList
+			{
+				"Public"	0
+				"Code only"	1
+				"Friends"	2
+			}
+			rect				150 260 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_split_item
+			type				ITEM_TYPE_MULTI
+			text				"On this screen:"
+			descText			"Split screen: up to four players here, one controller each (START on another controller joins in)."
+			cvar				"wz_splitPlayers"
+			cvarFloatList
+			{
+				"1 player"	1
+				"2 players"	2
+				"3 players"	3
+				"4 players"	4
+			}
+			rect				150 282 300 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wz_hostbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				250 308 140 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_hostbutton
+			text				"HOST"
+			descText			"Start the game and open a Warpzone room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				250 308 140 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			70
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_hostbutton_glow }
+			mouseExit { hide wz_hostbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close all ; exec "wz_host"
+			}
+		}
+
+		itemDef
+		{
+			text				"JOIN A GAME"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 336 480 20
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.65 0.65 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_codebox
+			style				WINDOW_STYLE_FILLED
+			rect				303 358 110 24
+			backcolor			0 0 0.25 0.7
+			border				1
+			bordercolor			0.4 0.4 1 1
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_codefield
+			type				ITEM_TYPE_EDITFIELD
+			text				"Room code:"
+			descText			"The code the host sees (six letters and digits)."
+			cvar				"wz_joincode"
+			maxChars			12
+			maxPaintChars		12
+			rect				150 358 300 24
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			150
+			textaligny			0
+			font				2
+			textscale			0.8
+			forecolor			1 1 1 1
+			visible				1
+		}
+
+		itemDef
+		{
+			name				wz_joinbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				170 388 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_joinbutton
+			text				"JOIN BY CODE"
+			descText			"Join the room with this code."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				170 388 150 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_joinbutton_glow }
+			mouseExit { hide wz_joinbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_join_ui"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_quickbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				330 388 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_quickbutton
+			text				"JOIN ANY ROOM"
+			descText			"Join an open room from the Warpzone room list."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				330 388 150 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_quickbutton_glow }
+			mouseExit { hide wz_quickbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_quickjoin"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_friendsbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				490 388 120 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_friendsbutton
+			text				"FRIENDS"
+			descText			"Your Warpzone friends: join their games, add new friends."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				490 388 120 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			60
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_friendsbutton_glow }
+			mouseExit { hide wz_friendsbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close warpzoneMenu ; open warpFriendsMenu
+			}
+		}
+
+		itemDef
+		{
+			cvar				"wz_rankInfo"
+			style				WINDOW_STYLE_EMPTY
+			rect				330 338 280 20
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			280
+			textaligny			0
+			forecolor			1 0.85 0.4 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_rankduel_glow
+			style				WINDOW_STYLE_SHADER
+			rect				170 414 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_rankduel
+			text				"RANKED DUEL"
+			descText			"One against one for your Warpzone ladder rating. Press again to leave the queue."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				170 414 150 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_rankduel_glow }
+			mouseExit { hide wz_rankduel_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_ranked duel"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_rankbookends_glow
+			style				WINDOW_STYLE_SHADER
+			rect				330 414 150 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_rankbookends
+			text				"RANKED BOOKENDS"
+			descText			"A Bookends game against another player (bots in between): the rounds won count for the ladder."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				330 414 150 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_rankbookends_glow }
+			mouseExit { hide wz_rankbookends_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_ranked bookends"
+			}
+		}
+
+		itemDef
+		{
+			name				wz_watch_glow
+			style				WINDOW_STYLE_SHADER
+			rect				490 414 120 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_watch
+			text				"WATCH"
+			descText			"Watch a game as a spectator: the room of the code above, or any room that lets you watch."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				490 414 120 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			60
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_watch_glow }
+			mouseExit { hide wz_watch_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_watch_ui"
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			303
+			special				0
+			rect				120 44 400 18
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wz_backbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				115 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_backbutton
+			text				"BACK"
+			descText			"Back to the main menu."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				115 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_backbutton_glow }
+			mouseExit { hide wz_backbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close warpzoneMenu ; open main
+			}
+		}
+
+		itemDef
+		{
+			name				wz_playerbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				255 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_playerbutton
+			text				"PLAYER"
+			descText			"Play as the next Warpzone account on this machine (its own options and keys)."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				255 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_playerbutton_glow }
+			mouseExit { hide wz_playerbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_account_next"
+			}
+		}
+
+			itemDef
+		{
+			name				wz_switchbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				395 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_switchbutton
+			text				"SWITCH GAME"
+			descText			"Warp to another Warpzone game."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				395 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_switchbutton_glow }
+			mouseExit { hide wz_switchbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				open warpSwitchMenu
+			}
+		}
+
+			itemDef
+		{
+			name				wz_replaysbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				535 444 100 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_replaysbutton
+			text				"REPLAYS"
+			descText			"Watch your recorded matches."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				535 444 100 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			50
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_replaysbutton_glow }
+			mouseExit { hide wz_replaysbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close warpzoneMenu ; open warpReplaysMenu
+			}
+		}
+
+	}
+}

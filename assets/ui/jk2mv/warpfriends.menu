@@ -1,0 +1,706 @@
+// JK2 Warpzone: friends (our own menu, GPLv2). The engine fills the cvars
+// (net_warpzone.cpp "Friends"): wz_frInfo, wz_frCode, wz_fr0..7 / wz_frJoin0..7, wz_frReq.
+{
+	menuDef
+	{
+		name					"warpFriendsMenu"
+		fullScreen				1
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		descX					320
+		descY					424
+		descScale				0.8
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+		onOpen 					{ exec "wz_friends" }
+		onESC 					{ play "sound/interface/esc.wav" ; close warpFriendsMenu ; open warpzoneMenu }
+
+		itemDef
+		{
+			name				frame_pic
+			style				WINDOW_STYLE_SHADER
+			rect				0 0 640 480
+			background			"gfx/menus/menu1"
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			ownerdraw			303
+			special				0
+			rect				120 44 400 18
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			text				"FRIENDS"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 70 480 20
+			font				2
+			textscale			1.1
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			cvar				"wz_frInfo"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 98 480 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			text				"Your friend code:"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 118 200 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.65 0.65 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			cvar				"wz_frCode"
+			style				WINDOW_STYLE_EMPTY
+			rect				330 118 200 20
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			0.6 1 0.6 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			cvar				"wz_fr0"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 144 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin0_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 142 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin0
+			cvar				"wz_frJoin0"
+			cvarTest			"wz_frJoin0"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 142 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin0_glow }
+			mouseExit { hide wz_frjoin0_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 0"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr1"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 168 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin1_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 166 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin1
+			cvar				"wz_frJoin1"
+			cvarTest			"wz_frJoin1"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 166 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin1_glow }
+			mouseExit { hide wz_frjoin1_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 1"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr2"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 192 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin2_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 190 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin2
+			cvar				"wz_frJoin2"
+			cvarTest			"wz_frJoin2"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 190 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin2_glow }
+			mouseExit { hide wz_frjoin2_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 2"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr3"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 216 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin3_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 214 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin3
+			cvar				"wz_frJoin3"
+			cvarTest			"wz_frJoin3"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 214 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin3_glow }
+			mouseExit { hide wz_frjoin3_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 3"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr4"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 240 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin4_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 238 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin4
+			cvar				"wz_frJoin4"
+			cvarTest			"wz_frJoin4"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 238 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin4_glow }
+			mouseExit { hide wz_frjoin4_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 4"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr5"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 264 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin5_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 262 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin5
+			cvar				"wz_frJoin5"
+			cvarTest			"wz_frJoin5"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 262 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin5_glow }
+			mouseExit { hide wz_frjoin5_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 5"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr6"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 288 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin6_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 286 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin6
+			cvar				"wz_frJoin6"
+			cvarTest			"wz_frJoin6"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 286 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin6_glow }
+			mouseExit { hide wz_frjoin6_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 6"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_fr7"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 312 330 20
+			font				2
+			textscale			0.75
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin7_glow
+			style				WINDOW_STYLE_SHADER
+			rect				480 310 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frjoin7
+			cvar				"wz_frJoin7"
+			cvarTest			"wz_frJoin7"
+			hideCvar			{ "" }
+			descText			"Join this friend's Jedi Outcast room."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				480 310 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frjoin7_glow }
+			mouseExit { hide wz_frjoin7_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_join 7"
+			}
+		}
+		itemDef
+		{
+			cvar				"wz_frReq"
+			style				WINDOW_STYLE_EMPTY
+			rect				130 338 270 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			textalignx			0
+			textaligny			0
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_fraccept_glow
+			style				WINDOW_STYLE_SHADER
+			rect				400 336 100 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_fraccept
+			cvar				"wz_frAcceptLbl"
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				400 336 100 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			50
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_fraccept_glow }
+			mouseExit { hide wz_fraccept_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_answer 1"
+			}
+		}
+		itemDef
+		{
+			name				wz_frdecline_glow
+			style				WINDOW_STYLE_SHADER
+			rect				505 336 100 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frdecline
+			cvar				"wz_frDeclineLbl"
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				505 336 100 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			50
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frdecline_glow }
+			mouseExit { hide wz_frdecline_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_answer 0"
+			}
+		}
+		itemDef
+		{
+			name				wz_fraddbox
+			style				WINDOW_STYLE_FILLED
+			rect				323 366 150 24
+			backcolor			0 0 0.25 0.7
+			border				1
+			bordercolor			0.4 0.4 1 1
+			forecolor			1 1 1 1
+			visible				1
+			decoration
+		}
+		itemDef
+		{
+			name				wz_fraddfield
+			type				ITEM_TYPE_EDITFIELD
+			text				"Add a friend by code:"
+			descText			"Type a friend's code and send a request."
+			cvar				"wz_frAddCode"
+			maxChars			16
+			maxPaintChars		16
+			rect				130 366 340 24
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			190
+			textaligny			0
+			font				2
+			textscale			0.7
+			forecolor			1 1 1 1
+			visible				1
+		}
+		itemDef
+		{
+			name				wz_fraddbutton_glow
+			style				WINDOW_STYLE_SHADER
+			rect				485 366 110 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_fraddbutton
+			text				"ADD"
+			descText			"Type a friend's code and send a request."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				485 366 110 24
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			55
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_fraddbutton_glow }
+			mouseExit { hide wz_fraddbutton_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friend_add"
+			}
+		}
+		itemDef
+		{
+			name				wz_frback_glow
+			style				WINDOW_STYLE_SHADER
+			rect				115 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frback
+			text				"BACK"
+			descText			"Back to the main menu."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				115 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frback_glow }
+			mouseExit { hide wz_frback_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				close warpFriendsMenu ; open warpzoneMenu
+			}
+		}
+		itemDef
+		{
+			name				wz_frrefresh_glow
+			style				WINDOW_STYLE_SHADER
+			rect				255 444 130 24
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wz_frrefresh
+			text				"REFRESH"
+			descText			"Load the friend list again."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				255 444 130 24
+			font				3
+			textscale			0.9
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wz_frrefresh_glow }
+			mouseExit { hide wz_frrefresh_glow }
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+				exec "wz_friends"
+			}
+		}
+	}
+}

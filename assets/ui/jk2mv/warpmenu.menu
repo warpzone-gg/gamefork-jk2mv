@@ -1,0 +1,658 @@
+// JK2 Warpzone: the warp menu (Esc / START in warp mode) and its pages. GPLv2.
+// Same layout and keys in every Warpzone game (docs/warpzone-game.md section 8):
+// summary on top (click / M / Y: change mode), a tile per seat, the actions
+// Resume (Esc, A), Change mode (M, Y), Switch game (G, X), Players (P, RB) and
+// Quit to menu (Q, B held). Owner draws and keys: code/ui/ui_wzmenu.c.
+// Generated layout; edit freely.
+{
+	menuDef
+	{
+		name					"warpMenu"
+		fullScreen				0
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		style					WINDOW_STYLE_EMPTY
+		descX					320
+		descY					452
+		descScale				0.7
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+
+		itemDef
+		{
+			text				"WARP"
+			style				WINDOW_STYLE_EMPTY
+			rect				24 14 200 16
+			font				2
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			ownerdraw			300
+			rect				24 32 592 52
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_summary
+			descText			"Change mode, map and settings."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				24 32 592 52
+			visible				1
+			action
+			{
+				uiScript wzMenu mode
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			301
+			rect				24 96 592 226
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			ownerdraw			302
+			special				0
+			rect				24 400 112 36
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_act0
+			descText			"Back to the game."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				24 400 112 36
+			visible				1
+			action
+			{
+				uiScript wzMenu resume
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			302
+			special				1
+			rect				144 400 112 36
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_act1
+			descText			"Mode, map and bots."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				144 400 112 36
+			visible				1
+			action
+			{
+				uiScript wzMenu mode
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			302
+			special				2
+			rect				264 400 112 36
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_act2
+			descText			"Warp everybody to another Warpzone game."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				264 400 112 36
+			visible				1
+			action
+			{
+				uiScript wzMenu switch
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			302
+			special				3
+			rect				384 400 112 36
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_act3
+			descText			"Who plays: players, AI, free seats."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				384 400 112 36
+			visible				1
+			action
+			{
+				uiScript wzMenu players
+			}
+		}
+
+		itemDef
+		{
+			ownerdraw			302
+			special				4
+			rect				504 400 112 36
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_act4
+			descText			"Hold to leave warp mode for the main menu."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				504 400 112 36
+			visible				1
+			action
+			{
+				uiScript wzMenu hold
+			}
+		}
+	}
+	menuDef
+	{
+		name					"warpModeMenu"
+		fullScreen				0
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		style					WINDOW_STYLE_EMPTY
+		descX					320
+		descY					452
+		descScale				0.7
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+		onOpen					{ exec "wz_warp_modesync" }
+
+		itemDef
+		{
+			style				WINDOW_STYLE_FILLED
+			rect				120 40 400 400
+			backcolor			0 0 0.08 0.85
+			border				1
+			bordercolor			0.2 0.9 0.85 0.8
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"CHANGE MODE"
+			style				WINDOW_STYLE_EMPTY
+			rect				140 52 360 20
+			font				2
+			textscale			1.0
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			ownerdraw			300
+			rect				136 80 368 52
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_mode
+			type				ITEM_TYPE_MULTI
+			text				"Mode:"
+			descText			"Bookends: your first and final kill must be a human, bots in between."
+			cvar				"wz_ffa"
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			cvarFloatList
+			{
+				"Bookends"	0
+				"Free For All"	1
+			}
+			rect				140 150 360 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			170
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wm_map
+			type				ITEM_TYPE_MULTI
+			text				"Map:"
+			descText			"The map the new game starts on."
+			cvar				"wz_mapNum"
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			cvarFloatList
+			{
+				"Bespin"	0
+				"Death Star"	1
+				"Imperial"	2
+				"Nar Shaddaa Hideout"	3
+				"Nar Shaddaa Streets"	4
+				"Raven"	5
+				"Yavin"	6
+			}
+			rect				140 176 360 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			170
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wm_bots
+			type				ITEM_TYPE_MULTI
+			text				"Players with AI:"
+			descText			"The game fills up with AI players to this many."
+			cvar				"wz_botFill"
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			cvarFloatList
+			{
+				"0"	0
+				"2"	2
+				"3"	3
+				"4"	4
+				"5"	5
+				"6"	6
+				"8"	8
+				"10"	10
+				"12"	12
+			}
+			rect				140 202 360 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			170
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			name				wm_target
+			type				ITEM_TYPE_MULTI
+			text				"Bookends target:"
+			descText			"Points that win a Bookends round."
+			cvar				"g_bookendsTarget"
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			cvarFloatList
+			{
+				"3"	3
+				"5"	5
+				"7"	7
+				"10"	10
+			}
+			rect				140 228 360 24
+			font				2
+			textscale			0.8
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			170
+			textaligny			0
+			forecolor			1 1 1 1
+			visible				1
+			action { play "sound/interface/button1.wav" }
+		}
+
+		itemDef
+		{
+			text				"Only the host changes the mode."
+			cvarTest			"sv_running"
+			hideCvar			{ "1" }
+			style				WINDOW_STYLE_EMPTY
+			rect				150 180 340 20
+			font				2
+			textscale			0.7
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			1 1 0.6 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"A new game starts: scores begin again."
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			style				WINDOW_STYLE_EMPTY
+			rect				150 270 340 20
+			font				1
+			textscale			0.6
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			0.7 0.7 0.75 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wm_apply_glow
+			style				WINDOW_STYLE_SHADER
+			rect				200 300 240 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wm_apply
+			text				"START NEW GAME"
+			descText			"Start a new game with this mode, map and AI players."
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				200 300 240 26
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			120
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wm_apply_glow }
+			mouseExit { hide wm_apply_glow }
+			action
+			{
+				play "sound/interface/button1.wav" ; uiScript wzMenu resume ; exec "wz_warp_apply"
+			}
+		}
+
+		itemDef
+		{
+			name				wm_modeback_glow
+			style				WINDOW_STYLE_SHADER
+			rect				255 400 130 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wm_modeback
+			text				"BACK"
+			descText			"Back to the warp menu (Esc)."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				255 400 130 26
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wm_modeback_glow }
+			mouseExit { hide wm_modeback_glow }
+			action
+			{
+				uiScript wzMenu back
+			}
+		}
+	}
+	menuDef
+	{
+		name					"warpPlayersMenu"
+		fullScreen				0
+		rect					0 0 640 480
+		focusColor				1 1 1 1
+		style					WINDOW_STYLE_EMPTY
+		descX					320
+		descY					452
+		descScale				0.7
+		descColor				.235 .882 .847 1
+		descAlignment			ITEM_ALIGN_CENTER
+
+		itemDef
+		{
+			style				WINDOW_STYLE_FILLED
+			rect				16 24 608 420
+			backcolor			0 0 0.08 0.85
+			border				1
+			bordercolor			0.2 0.9 0.85 0.8
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			text				"PLAYERS"
+			style				WINDOW_STYLE_EMPTY
+			rect				32 34 300 20
+			font				2
+			textscale			1.0
+			textalign			ITEM_ALIGN_LEFT
+			forecolor			0.2 0.9 0.85 1
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			ownerdraw			301
+			rect				32 62 576 226
+			visible				1
+			decoration
+		}
+
+		itemDef
+		{
+			name				wp_addai_glow
+			style				WINDOW_STYLE_SHADER
+			rect				36 304 132 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wp_addai
+			text				"ADD AI"
+			descText			"One AI player more."
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				36 304 132 26
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			66
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wp_addai_glow }
+			mouseExit { hide wp_addai_glow }
+			action
+			{
+				play "sound/interface/button1.wav" ; exec "wz_ai 1"
+			}
+		}
+
+		itemDef
+		{
+			name				wp_remai_glow
+			style				WINDOW_STYLE_SHADER
+			rect				176 304 132 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wp_remai
+			text				"REMOVE AI"
+			descText			"One AI player less."
+			cvarTest			"sv_running"
+			showCvar			{ "1" }
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				176 304 132 26
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			66
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wp_remai_glow }
+			mouseExit { hide wp_remai_glow }
+			action
+			{
+				play "sound/interface/button1.wav" ; exec "wz_ai -1"
+			}
+		}
+
+		itemDef
+		{
+			name				wp_spec_glow
+			style				WINDOW_STYLE_SHADER
+			rect				316 304 150 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wp_spec
+			text				"JOIN / SPECTATE"
+			descText			"Play, or watch the game as a spectator."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				316 304 150 26
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			75
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wp_spec_glow }
+			mouseExit { hide wp_spec_glow }
+			action
+			{
+				play "sound/interface/button1.wav" ; uiScript wzMenu spectate
+			}
+		}
+
+		itemDef
+		{
+			name				wp_setup_glow
+			style				WINDOW_STYLE_SHADER
+			rect				474 304 134 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wp_setup
+			text				"PLAYER SETUP"
+			descText			"Your name, character, saber and Force powers."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				474 304 134 26
+			font				3
+			textscale			0.7
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			67
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wp_setup_glow }
+			mouseExit { hide wp_setup_glow }
+			action
+			{
+				play "sound/interface/button1.wav" ; uiScript wzMenu setup
+			}
+		}
+
+		itemDef
+		{
+			name				wp_back_glow
+			style				WINDOW_STYLE_SHADER
+			rect				255 400 130 26
+			background			"gfx/menus/menu_buttonback"
+			forecolor			1 1 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				wp_back
+			text				"BACK"
+			descText			"Back to the warp menu (Esc)."
+			type				ITEM_TYPE_BUTTON
+			style				WINDOW_STYLE_EMPTY
+			rect				255 400 130 26
+			font				3
+			textscale			0.8
+			textalign			ITEM_ALIGN_CENTER
+			textstyle			3
+			textalignx			65
+			textaligny			-1
+			forecolor			0.65 0.65 1 1
+			visible				1
+			mouseEnter { show wp_back_glow }
+			mouseExit { hide wp_back_glow }
+			action
+			{
+				uiScript wzMenu back
+			}
+		}
+	}
+}

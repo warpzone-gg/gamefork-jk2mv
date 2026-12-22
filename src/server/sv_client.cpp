@@ -70,6 +70,29 @@ void SV_GetChallenge( netadr_t from ) {
 
 /*
 ==================
+SV_ClientIPString
+
+The "ip" a client's userinfo carries. Game modules expect "localhost" or a
+dotted IPv4 address, so Warpzone peers get a stable one from the shared
+address space 100.64.0.0/10.
+==================
+*/
+static const char *SV_ClientIPString( netadr_t from ) {
+	static char buf[32];
+
+	if ( NET_IsLocalAddress( from ) )
+		return "localhost";
+	if ( from.type == NA_WARPZONE ) {
+		uint32_t peer = (uint32_t)from.ipi;
+		Com_sprintf( buf, sizeof( buf ), "100.%i.%i.%i:1", 64 + (int)( ( peer >> 16 ) & 63 ),
+			(int)( ( peer >> 8 ) & 255 ), (int)( peer & 255 ) );
+		return buf;
+	}
+	return NET_AdrToString( from );
+}
+
+/*
+==================
 SV_DirectConnect
 
 A "connect" OOB command has been received
@@ -123,10 +146,7 @@ void SV_DirectConnect( netadr_t from ) {
 	}
 
 	// don't let "ip" overflow userinfo string
-	if ( NET_IsLocalAddress (from) )
-		ip = "localhost";
-	else
-		ip = NET_AdrToString( from );
+	ip = SV_ClientIPString( from );
 
 	if ( !Info_SetValueForKey( userinfo, "ip", ip ) )
 	{
@@ -134,6 +154,10 @@ void SV_DirectConnect( netadr_t from ) {
 			"print\nUserinfo string length exceeded.  "
 			"Try removing setu cvars from your config.\n" );
 		return;
+	}
+	// JK2 Warpzone: a spectator of the room watches (the game module keeps it a spectator)
+	if ( WZ_IsSpectatorAdr( from ) ) {
+		Info_SetValueForKey( userinfo, "wzwatch", "1" );
 	}
 
 	// q3fill protection
@@ -1179,13 +1203,12 @@ void SV_UserinfoChanged( client_t *cl ) {
 	// TTimo
 	// maintain the IP information
 	// the banning code relies on this being consistently present
-	if( NET_IsLocalAddress(cl->netchan.remoteAddress) )
-		ip = "localhost";
-	else
-		ip = NET_AdrToString( cl->netchan.remoteAddress );
+	ip = SV_ClientIPString( cl->netchan.remoteAddress );
 
 	if ( !Info_SetValueForKey(cl->userinfo, "ip", ip) )
 		SV_DropClient( cl, "userinfo string length exceeded" );
+	else if ( WZ_IsSpectatorAdr( cl->netchan.remoteAddress ) )
+		Info_SetValueForKey( cl->userinfo, "wzwatch", "1" );
 }
 
 #define INFO_CHANGE_MIN_INTERVAL	5000

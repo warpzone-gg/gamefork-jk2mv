@@ -730,9 +730,15 @@ RB_SetGL2D
 void	RB_SetGL2D (void) {
 	backEnd.projection2D = qtrue;
 
-	// set 2D virtual screen size
-	qglViewport( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
-	qglScissor( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+	// set 2D virtual screen size (JK2 Warpzone: a split screen player's part of it)
+	if ( backEnd.rect2D[2] > 0 ) {
+		int y = glConfig.vidHeight - ( backEnd.rect2D[1] + backEnd.rect2D[3] );
+		qglViewport( backEnd.rect2D[0], y, backEnd.rect2D[2], backEnd.rect2D[3] );
+		qglScissor( backEnd.rect2D[0], y, backEnd.rect2D[2], backEnd.rect2D[3] );
+	} else {
+		qglViewport( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+		qglScissor( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+	}
 	qglMatrixMode(GL_PROJECTION);
 	qglLoadIdentity ();
 	qglOrtho (0, 640, 480, 0, 0, 1);
@@ -1387,6 +1393,28 @@ const void *RB_ReadPixels( const void *data )
 }
 
 /*
+=============
+RB_Set2DRect
+
+JK2 Warpzone split screen: the next 2D draws go into this part of the window
+=============
+*/
+static const void *RB_Set2DRect( const void *data ) {
+	const set2DRectCommand_t *cmd = (const set2DRectCommand_t *)data;
+
+	if ( tess.numIndexes ) {
+		RB_EndSurface();	// what is batched still goes into the old part
+	}
+	backEnd.rect2D[0] = cmd->x;
+	backEnd.rect2D[1] = cmd->y;
+	backEnd.rect2D[2] = cmd->w;
+	backEnd.rect2D[3] = cmd->h;
+	backEnd.projection2D = qfalse;	// RB_SetGL2D again before the next 2D draw
+
+	return (const void *)( cmd + 1 );
+}
+
+/*
 ====================
 RB_ExecuteRenderCommands
 
@@ -1429,6 +1457,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			break;
 		case RC_READ_PIXELS:
 			data = RB_ReadPixels( data );
+			break;
+		case RC_SET_2D_RECT:
+			data = RB_Set2DRect( data );
 			break;
 		case RC_END_OF_LIST:
 			// stop rendering

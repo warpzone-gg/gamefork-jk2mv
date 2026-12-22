@@ -1189,6 +1189,16 @@ void SV_Frame( int msec ) {
 		Com_Printf("Server restored from hibernation\n");
 	}
 
+	// Warpzone seamless switch: loaded in the background, the world waits for
+	// the take-over (snapshots still go out, so guests can connect)
+	if ( WZ_WarpFreezeServer() ) {
+		sv.timeResidual = 0;
+		svs.time += msec;		// real time for snapshots and timeouts; sv.time (the world) stands still
+		SV_CalcPings();
+		SV_SendClientMessages();
+		return;
+	}
+
 	if (!com_dedicated->integer) SV_BotFrame( sv.time + sv.timeResidual );
 
 	// if time is about to hit the 32nd bit, kick all clients
@@ -1268,3 +1278,25 @@ void SV_Frame( int msec ) {
 
 //============================================================================
 
+
+// JK2 Warpzone: who a client is, for the ladder's results (net_warpzone.cpp wz_matchresult)
+qboolean SV_WzClientAddress(int clientNum, netadr_t *adr) {
+	if (!com_sv_running || !com_sv_running->integer || !sv_maxclients) return qfalse;
+	if (clientNum < 0 || clientNum >= sv_maxclients->integer) return qfalse;
+	if (svs.clients[clientNum].state < CS_CONNECTED) return qfalse;
+	*adr = svs.clients[clientNum].netchan.remoteAddress;
+	return qtrue;
+}
+
+// JK2 Warpzone: a guest or spectator left the room (or lost it): their client goes
+// at once, not after the timeout, so a bot can take the seat (drop-in, drop-out)
+void SV_WzDropAddress(netadr_t adr, const char *reason) {
+	int i;
+	if (!com_sv_running || !com_sv_running->integer || !sv_maxclients) return;
+	for (i = 0; i < sv_maxclients->integer; i++) {
+		client_t *cl = &svs.clients[i];
+		if (cl->state < CS_CONNECTED) continue;
+		if (!NET_CompareBaseAdr(cl->netchan.remoteAddress, adr)) continue;	// every split screen player of the peer
+		SV_DropClient(cl, reason);
+	}
+}

@@ -437,6 +437,58 @@ void G_AddRandomBot( int team ) {
 
 /*
 ===============
+G_AddSeatBot
+
+JK2 Warpzone: a bot of a profile nobody plays, under the name of the player
+whose seat it takes (G_AddRandomBot with an alternative name).
+===============
+*/
+void G_AddSeatBot( int team, const char *altname ) {
+	int		i, n, num, pick;
+	char	*value, netname[36], *teamstr;
+	gclient_t	*cl;
+
+	num = 0;
+	for ( n = 0; n < g_numBots ; n++ ) {
+		value = Info_ValueForKey( g_botInfos[n], "name" );
+		for ( i=0 ; i< g_maxclients.integer ; i++ ) {
+			cl = level.clients + i;
+			if ( cl->pers.connected == CON_CONNECTED && (g_entities[i].r.svFlags & SVF_BOT)
+				&& !Q_stricmp( value, cl->pers.netname ) ) {
+				break;
+			}
+		}
+		if (i >= g_maxclients.integer) num++;
+	}
+	if ( !g_numBots ) return;
+	pick = num > 0 ? (int)(random() * num) : (int)(random() * g_numBots);
+	for ( n = 0; n < g_numBots ; n++ ) {
+		value = Info_ValueForKey( g_botInfos[n], "name" );
+		if ( num > 0 ) {
+			for ( i=0 ; i< g_maxclients.integer ; i++ ) {
+				cl = level.clients + i;
+				if ( cl->pers.connected == CON_CONNECTED && (g_entities[i].r.svFlags & SVF_BOT)
+					&& !Q_stricmp( value, cl->pers.netname ) ) {
+					break;
+				}
+			}
+			if ( i < g_maxclients.integer ) continue;
+		}
+		if ( pick-- > 0 ) continue;
+		if (team == TEAM_RED) teamstr = "red";
+		else if (team == TEAM_BLUE) teamstr = "blue";
+		else teamstr = "free";
+		strncpy(netname, value, sizeof(netname)-1);
+		netname[sizeof(netname)-1] = '\0';
+		Q_CleanStr(netname, (qboolean)(jk2startversion == VERSION_1_02));
+		trap_SendConsoleCommand( EXEC_INSERT, va("addbot \"%s\" %f %s 0 \"%s\"\n", netname,
+			trap_Cvar_VariableValue( "g_spSkill" ), teamstr, altname) );
+		return;
+	}
+}
+
+/*
+===============
 G_RemoveRandomBot
 ===============
 */
@@ -451,6 +503,9 @@ int G_RemoveRandomBot( int team ) {
 		}
 		if ( !(g_entities[i].r.svFlags & SVF_BOT) ) {
 			continue;
+		}
+		if ( WZ_IsSeatBot( i ) ) {
+			continue;	// holds a dropped player's seat until they come back
 		}
 		if ( team >= 0 && (int)cl->sess.sessionTeam != team ) {
 			continue;
@@ -590,11 +645,13 @@ void G_CheckMinimumPlayers( void ) {
 			minplayers = g_maxclients.integer-1;
 		}
 		humanplayers = G_CountHumanPlayers( TEAM_FREE );
-		botplayers = G_CountBotPlayers( TEAM_FREE );
+		// seat bots (Warpzone drop-in, drop-out) count like the players they stand in for
+		botplayers = G_CountBotPlayers( TEAM_FREE ) - WZ_SeatBotCount( TEAM_FREE, qfalse );
+		humanplayers += WZ_SeatBotCount( TEAM_FREE, qtrue );
 		//
 		if (humanplayers + botplayers < minplayers) {
 			G_AddRandomBot( TEAM_FREE );
-		} else if (humanplayers + botplayers > minplayers && botplayers) {
+		} else if (humanplayers + botplayers > minplayers && botplayers > 0) {
 			G_RemoveRandomBot( TEAM_FREE );
 		}
 	}

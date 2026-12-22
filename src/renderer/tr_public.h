@@ -119,6 +119,10 @@ typedef struct {
 
 	int (*CaptureFrameRaw)( byte *buffer, int bufSize, int padding );
 	int (*CaptureFrameJPEG)( byte *buffer, int bufSize, int quality );
+
+	// JK2 Warpzone split screen: the next scenes and 2D draws go into this part of
+	// the window (window coordinates, top left); w = 0: the whole window
+	void	(*SetSplitRect)( int x, int y, int w, int h );
 } refexport_t;
 
 //

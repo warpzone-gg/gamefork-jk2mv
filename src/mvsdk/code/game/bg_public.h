@@ -326,6 +326,10 @@ typedef enum {
 	STAT_MAX_HEALTH					// health / armor limit, changable by handicap
 } statIndex_t;
 
+// Bookends mode (g_bookends): the current round of this player
+#define STAT_BOOKENDS_POINTS	14
+#define STAT_BOOKENDS_KILLS		15
+
 
 // player_state->persistant[] indexes
 // these fields are the only part of player_state that isn't

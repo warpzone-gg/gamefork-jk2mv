@@ -1810,6 +1810,8 @@ void ClientEndFrame( gentity_t *ent ) {
 		return;
 	}
 
+	Bookends_ClientEndFrame( ent );
+
 	// turn off any expired powerups
 	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
 		if ( ent->client->ps.powerups[ i ] < level.time ) {

@@ -17,6 +17,9 @@
 #include "SDL.h"
 #endif
 #include "../qcommon/qcommon.h"
+#ifdef WARPZONE
+#include "sys_warpzone.h"
+#endif
 #include "../sys/sys_local.h"
 #include "../sys/sys_public.h"
 #include "con_local.h"
@@ -73,6 +76,9 @@ void Sys_Print(const char *msg, qboolean extendedColors) {
 		msg += 1;
 	}
 	ConsoleLogAppend(msg);
+#ifdef WZ_ANDROID
+	Sys_AndroidLog(msg);
+#endif
 	CON_Print(msg, (extendedColors ? true : false));
 }
 
@@ -215,6 +221,9 @@ int main(int argc, char* argv[]) {
 	__try {
 #endif
 
+#ifdef WZ_ANDROID
+	Sys_AndroidInit();
+#endif
 	Sys_PlatformInit(argc, argv);
 
 #if defined(DEBUG) && !defined(DEDICATED)
@@ -237,6 +246,10 @@ int main(int argc, char* argv[]) {
 
 	// Concatenate the command line for passing to Com_Init
 	for (i = 1; i < argc; i++) {
+		// Warpzone launcher arguments (--warpzone-join <room> etc.) are not engine commands
+		if (WZ_IsLaunchArg(argc, argv, &i))
+			continue;
+
 		const bool containsSpaces = (strchr(argv[i], ' ') != NULL);
 		if (containsSpaces)
 			Q_strcat(commandLine, sizeof(commandLine), "\"");
@@ -249,7 +262,12 @@ int main(int argc, char* argv[]) {
 		Q_strcat(commandLine, sizeof(commandLine), " ");
 	}
 
+	WZ_EarlyInit(commandLine, sizeof(commandLine));	// warp starts: hidden standby window, common display mode
 	Com_Init(commandLine);
+	WZ_Init();
+#ifdef WARPZONE
+	Sys_WarpzoneReportCrashes();
+#endif
 
 	if ( missingFuncs ) {
 		static const char *missingFuncsError =
@@ -287,6 +305,7 @@ int main(int argc, char* argv[]) {
 
 		// run the game
 		Com_Frame();
+		WZ_WarpFrame();
 	}
 
 	Com_Quit(sys_signal);
@@ -301,3 +320,12 @@ int main(int argc, char* argv[]) {
 	// never gets here
 	return 0;
 }
+
+#if defined(_WIN32) && defined(__MINGW32__) && !defined(DEDICATED)
+// MinGW builds link as a GUI program without SDL2main: forward to main().
+#include <stdlib.h>
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+	(void)hInstance; (void)hPrevInstance; (void)lpCmdLine; (void)nCmdShow;
+	return main(__argc, __argv);
+}
+#endif

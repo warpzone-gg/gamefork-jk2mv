@@ -11,7 +11,8 @@ typedef enum netadrtype_s
 	NA_BOT,
 	NA_LOOPBACK,
 	NA_BROADCAST,
-	NA_IP
+	NA_IP,
+	NA_WARPZONE					// a peer in a Warpzone room (ipi holds the wz_peer)
 } netadrtype_t;
 
 typedef struct netadr_s

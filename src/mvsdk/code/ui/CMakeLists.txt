@@ -27,6 +27,7 @@ set(MVUISOURCES
 	"${SRCDir}/ui/ui_gameinfo.c"
 	"${SRCDir}/ui/ui_shared.c"
 	"${SRCDir}/ui/ui_multiversion.c"
+	"${SRCDir}/ui/ui_wzmenu.c"
 
 	"${SRCDir}/game/bg_misc.c"
 	"${SRCDir}/game/bg_weapons.c"

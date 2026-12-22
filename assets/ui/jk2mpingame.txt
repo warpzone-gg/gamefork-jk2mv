@@ -14,6 +14,8 @@
 	loadMenu { "ui/jk2mp/ingame_addbot.menu" }
 	loadMenu { "ui/jk2mp/ingame_callvote.menu" }
 	loadMenu { "ui/jk2mp/ingame_orders.menu" }
+	loadMenu { "ui/jk2mv/warpswitch.menu" }
+	loadMenu { "ui/jk2mv/warpmenu.menu" }
 
 	loadMenu { "ui/jk2mp/vid_warning.menu" }
 }

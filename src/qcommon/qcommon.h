@@ -333,7 +333,7 @@ typedef enum {
 	TRAP_TESTPRINTFLOAT
 } sharedTraps_t;
 
-#define	MAX_VM		3
+#define	MAX_VM		6	// JK2 Warpzone: game, ui, cgame and three split screen players' cgames
 
 void	VM_Init( void );
 vm_t	*VM_Create(const char *module, qboolean mvOverride, intptr_t(*systemCalls)(intptr_t *), vmInterpret_t interpret);
@@ -549,7 +549,8 @@ qboolean Cvar_Command( void );
 // command.  Returns true if the command was a variable reference that
 // was handled. (print or change)
 
-void Cvar_WriteVariables(fileHandle_t f, qboolean locals);
+void Cvar_WriteVariables(fileHandle_t f, qboolean locals, int machine = -1);	// machine: -1 all, 1 only WZ_IsMachineCvar, 0 only the others
+void Cvar_ResetAccountVars(void);	// the player's archived cvars (not the machine's) back to their defaults
 // writes lines containing "set variable value" for all variables
 // with the archive flag set to true.
 
@@ -807,6 +808,50 @@ int			Com_RealTime(qtime_t *qtime);
 qboolean	Com_SafeMode( void );
 void Com_RunAndTimeServerPacket(netadr_t *evFrom, msg_t *buf);
 
+// net_warpzone.cpp: online play through Warpzone rooms
+qboolean WZ_IsLaunchArg(int argc, char **argv, int *i);
+qboolean WZ_Active(void);
+qboolean WZ_InRanked(void);	// in a ranked match (split screen stays off)
+qboolean WZ_SendPacket(int length, const void *data, netadr_t to, int seat);	// seat: split screen player (0-3)
+qboolean WZ_IsSpectatorAdr(netadr_t adr);	// host: a spectator of the room (watches, never plays)
+int WZ_ModPaths(char (*paths)[MAX_OSPATH], int max);	// the Warpzone mods to load (active set, load order)
+int FS_WzModMaps(char *list, int size);		// maps of the loaded Warpzone mods, '\n' separated: how many
+void WZ_Frame(void);
+void WZ_Init(void);
+void WZ_Shutdown(void);
+// seamless warp (switching to another Warpzone game without a gap)
+void WZ_EarlyInit(char *commandLine, int size);	// before Com_Init: a standby start creates its window hidden
+void WZ_WarpFrame(void);			// every frame, after Com_Frame
+qboolean WZ_WarpHidden(void);		// standby (not taken over yet) or handed over: no window, sound, input
+qboolean SV_WzClientAddress(int clientNum, netadr_t *adr);	// a connected client's address (Warpzone ladder results)
+void SV_WzDropAddress(netadr_t adr, const char *reason);	// a guest left the room: drop its client now
+qboolean WZ_WarpFreezeServer(void);	// standby, loaded: the server's world waits at its first frame
+qboolean WZ_WarpStatusLine(char *buf, int size);	// a line for the corner of the screen
+// save data per Warpzone account: the player's options in the primary account's save folder
+void WZ_AccountsStartup(void);			// Com_Init, before the configs (client)
+void WZ_AccountsMigrate(void);			// before jk2mvconfig.cfg is executed: an earlier version's goes to the first account
+const char *WZ_AccountConfigPath(void);	// the account's jk2mvconfig.cfg (OS path), NULL: none
+qboolean WZ_WriteAccountConfig(void);	// bindings and the player's cvars to it
+const char *WZ_MachineConfigMarker(void);	// first line of the JK2 home's jk2mvconfig.cfg when it holds the machine's part only
+qboolean WZ_IsMachineCvar(const char *name);	// display, sound, input devices, network, engine: stays the machine's
+const char *WZ_Tr(const char *en);			// our own English UI text in the player's language (kit i18n)
+void WZ_TrToken(char *s, int size);			// the same for a menu file's string token, in place
+void WZ_ToGame(const char *utf8, char *out, int size);	// UTF-8 -> cp1252 for Latin-1, the rest stays UTF-8 (wz_intl atlas)
+void WZ_InputPadConnected(const char *name, const char *guid);	// NULL, NULL: the pad is gone
+void WZ_InputPad(void);						// any controller button or stick: controller glyphs
+void WZ_InputKey(void);						// keyboard: keycaps
+void WZ_InputMouse(int dx, int dy, qboolean button);
+void WZ_Achievement(const char *id);		// the server says this player earned it: unlock, toast
+qboolean WZ_AchievementToast(char *title, int tsize, char *name, int nsize, char *icon, int isize, float *alpha);
+void Com_WriteConfigToFile(const char *localfile, const char *globalfile);
+const char *FS_CurrentGameDir(void);
+#ifndef DEDICATED
+void WIN_SetVisible(qboolean visible);	// sdl_window.cpp
+qboolean CL_WarpInGame(void);			// cl_main.cpp
+qboolean CL_WarpDisconnected(void);
+void CL_PadDefaultBinds(void);			// cl_keys.cpp: controller bindings for unbound pad buttons
+#endif
+
 void		Com_StartupVariable( const char *match );
 // checks for and removes command line "+set var arg" constructs
 // if match is NULL, all set commands will be executed, otherwise
@@ -965,6 +1010,9 @@ void CL_MouseEvent( int dx, int dy, int time );
 void CL_JoystickEvent( int axis, int value, int time );
 
 void CL_PacketEvent( netadr_t from, msg_t *msg );
+void CL_SplitLoopPackets( netadr_t *from, msg_t *buf );	// JK2 Warpzone split screen (cl_split.cpp)
+void CL_SeatReset( void );
+void CL_SeatPacketEvent( int seat, netadr_t from, msg_t *msg );
 
 void CL_ConsolePrint( const char *text, qboolean extendedColors, qboolean skipNotify );
 

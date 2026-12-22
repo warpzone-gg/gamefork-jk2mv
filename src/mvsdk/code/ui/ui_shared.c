@@ -2299,10 +2299,20 @@ qboolean Item_OwnerDraw_HandleKey(itemDef_t *item, int key) {
   return qfalse;
 }
 
+// JK2 Warpzone: the key being handled came from a controller (Menu_HandleKey):
+// it works on the focused item wherever the mouse pointer is
+static qboolean ui_padKey;
+
 qboolean Item_ListBox_HandleKey(itemDef_t *item, int key, qboolean down, qboolean force) {
 	listBoxDef_t *listPtr = (listBoxDef_t*)item->typeData;
 	int count = DC->feederCount(item->special);
 	int max, viewmax;
+
+	// JK2 Warpzone: a controller in a focused list: the d-pad moves the selection, A is a double click
+	if (force && ui_padKey && key == A_ENTER && down && listPtr->doubleClick && count > 0) {
+		Item_RunScript(item, listPtr->doubleClick);
+		return qtrue;
+	}
 
 	if (force || (Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) && item->window.flags & WINDOW_HASFOCUS)) {
 		max = Item_ListBox_MaxScroll(item);
@@ -2608,7 +2618,9 @@ const char *Item_Multi_Setting(itemDef_t *item) {
 qboolean Item_Multi_HandleKey(itemDef_t *item, int key) {
 	multiDef_t *multiPtr = (multiDef_t*)item->typeData;
 	if (multiPtr) {
-	  if (Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) && item->window.flags & WINDOW_HASFOCUS && item->cvar) {
+	  if ((ui_padKey || Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory)) && item->window.flags & WINDOW_HASFOCUS && item->cvar) {
+			if (ui_padKey && key == A_CURSOR_LEFT) key = A_MOUSE2;	// d-pad left / right: the previous / next value
+			else if (ui_padKey && key == A_CURSOR_RIGHT) key = A_ENTER;
 			if (key == A_MOUSE1 || key == A_ENTER || key == A_MOUSE2 || key == A_MOUSE3) {
 				int current = Item_Multi_FindCvarByValue(item);
 				int max = Item_Multi_CountSettings(item) - 1;
@@ -3159,7 +3171,7 @@ qboolean Item_HandleKey(itemDef_t *item, int key, qboolean down) {
       return qfalse;
       break;
     case ITEM_TYPE_LISTBOX:
-      return Item_ListBox_HandleKey(item, key, down, qfalse);
+      return Item_ListBox_HandleKey(item, key, down, ui_padKey);	// JK2 Warpzone: the pad needs no mouse over it
       break;
 	case ITEM_TYPE_TEXTSCROLL:
       return Item_TextScroll_HandleKey(item, key, down, qfalse);
@@ -3368,6 +3380,23 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 		return;
 	}
 
+	// JK2 Warpzone: a controller in the menus (buttons in XInput order): A selects,
+	// B goes back, the d-pad moves the focus and changes values
+	ui_padKey = qfalse;
+	if (!g_editingField) {
+		switch (key) {
+		case A_JOY0:	key = A_ENTER; ui_padKey = qtrue; break;
+		case A_JOY1:	key = A_ESCAPE; ui_padKey = qtrue; break;
+		case A_JOY7:	key = A_ESCAPE; ui_padKey = qtrue; break;	// START closes the menu it opened
+		case A_JOY28:	key = A_CURSOR_UP; ui_padKey = qtrue; break;
+		case A_JOY29:	key = A_CURSOR_RIGHT; ui_padKey = qtrue; break;
+		case A_JOY30:	key = A_CURSOR_DOWN; ui_padKey = qtrue; break;
+		case A_JOY31:	key = A_CURSOR_LEFT; ui_padKey = qtrue; break;
+		}
+	} else if (key == A_JOY0 || key == A_JOY1) {
+		key = A_ENTER;	// ends the typing
+	}
+
 	if (g_editingField && down) {
 		if (!Item_TextField_HandleKey(g_editItem, key)) {
 			g_editingField = qfalse;
@@ -3540,7 +3569,9 @@ void Item_SetTextExtents(itemDef_t *item, int *width, int *height, const char *t
 	*height = item->textRect.h;
 
 	// keeps us from computing the widths and heights more than once
-	if (*width == 0 || (item->type == ITEM_TYPE_OWNERDRAW && item->textalignment == ITEM_ALIGN_CENTER)) {
+	// JK2 Warpzone: text from a cvar can change (the switch-game list's pages): measure it again
+	if (*width == 0 || (item->type == ITEM_TYPE_OWNERDRAW && item->textalignment == ITEM_ALIGN_CENTER)
+		|| (item->text == NULL && item->cvar)) {
 		int originalWidth = DC->textWidth(/*item->text*/textPtr, item->textscale, item->iMenuFont);
 
 		if (item->type == ITEM_TYPE_OWNERDRAW && (item->textalignment == ITEM_ALIGN_CENTER || item->textalignment == ITEM_ALIGN_RIGHT)) 

@@ -891,6 +891,14 @@ typedef struct {
 
 extern uiInfo_t uiInfo;
 
+// JK2 Warpzone warp menu (ui_wzmenu.c)
+void UI_UpdateForce( qboolean update );
+qboolean UI_WZ_OpenWarpMenu(void);
+qboolean UI_WZ_KeyEvent(int key, qboolean down);
+void UI_WZ_Script(const char **args);
+void UI_WZ_Frame(int realtime);
+qboolean UI_WZ_OwnerDraw(int ownerDraw, float x, float y, float w, float h, float special);
+
 
 extern void			UI_Init( void );
 extern void			UI_Shutdown( void );

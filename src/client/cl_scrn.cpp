@@ -296,6 +296,9 @@ void SCR_DrawDemoRecording( void ) {
 	if ( clc.spDemoRecording ) {
 		return;
 	}
+	if ( demoAutoEnabled() && !cl_autoDemo->integer && strstr( clc.demoName, "LastDemo_recording" ) ) {
+		return;		// JK2 Warpzone: the automatic replay of every match needs no notice
+	}
 
 	if (cl_drawRecording->integer >= 2 && cls.recordingShader) {
 		static const float width = 60.0f, height = 15.0f;
@@ -416,8 +419,73 @@ SCR_DrawScreenField
 This will be called twice if rendering in stereo mode
 ==================
 */
+/*
+=================
+SCR_DrawWarpStatus
+
+Warpzone seamless switch: "VERA20k is loading ... 3 s" in the bottom left corner
+=================
+*/
+static void SCR_DrawWarpStatus( void ) {
+	char line[256];
+	vec4_t color = { 1.0f, 1.0f, 0.6f, 0.9f };
+	vec4_t back = { 0.0f, 0.0f, 0.0f, 0.55f };
+
+	if ( !WZ_WarpStatusLine( line, sizeof( line ) ) ) {
+		return;
+	}
+	{
+		// a font with Cyrillic and Chinese (the kit's line is in the player's language)
+		static int font;
+		const float scale = 0.5f;
+		if ( !font ) font = re.RegisterFont( "ocr_a" );
+		if ( font ) {
+			int w = re.Font_StrLenPixels( line, font, scale, cls.uixadj, cls.uiyadj );
+			int h = re.Font_HeightPixels( font, scale, cls.uixadj, cls.uiyadj );
+			SCR_FillRect( 0, 478 - h - 4, 8 + w, h + 4, back );
+			re.Font_DrawString( 4, 478 - h - 2, line, color, font, -1, scale, cls.uixadj, cls.uiyadj );
+			return;
+		}
+	}
+	SCR_FillRect( 0, 468, 8 + (float)strlen( line ) * 6, 12, back );
+	SCR_DrawStringExt( 4, 470, 6, line, color, qtrue );
+}
+
+/*
+=================
+SCR_DrawAchievementToast
+
+Warpzone achievements: "Achievement unlocked / Champion" with its icon, at the top
+=================
+*/
+static void SCR_DrawAchievementToast( void ) {
+	char title[128], name[128], icon[MAX_QPATH];
+	float alpha;
+	static int font;
+	vec4_t back = { 0.02f, 0.06f, 0.14f, 0.8f };
+	vec4_t edge = { 0.2f, 0.9f, 0.85f, 1.0f };
+	vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
+	vec4_t gold = { 1.0f, 0.85f, 0.35f, 1.0f };
+	float x = 208, y = 56, w = 224, h = 56;	// top centre, below the Bookends line
+
+	if ( !WZ_AchievementToast( title, sizeof( title ), name, sizeof( name ), icon, sizeof( icon ), &alpha ) ) {
+		return;
+	}
+	if ( !font ) font = re.RegisterFont( "ocr_a" );
+	back[3] *= alpha; edge[3] *= alpha; white[3] *= alpha; gold[3] *= alpha;
+	SCR_FillRect( x, y, w, h, back );
+	SCR_FillRect( x, y, 3, h, edge );
+	re.SetColor( white );
+	SCR_DrawPic( x + 8, y + 4, 48, 48, re.RegisterShaderNoMip( icon ) );
+	re.SetColor( NULL );
+	if ( font ) {
+		re.Font_DrawString( (int)( x + 64 ), (int)( y + 8 ), title, gold, font, -1, 0.5f, cls.uixadj, cls.uiyadj );
+		re.Font_DrawString( (int)( x + 64 ), (int)( y + 28 ), name, white, font, -1, 0.6f, cls.uixadj, cls.uiyadj );
+	}
+}
+
 void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
-	qboolean skipBackend = (qboolean)(com_minimized->integer && !CL_VideoRecording());
+	qboolean skipBackend = (qboolean)((com_minimized->integer || WZ_WarpHidden()) && !CL_VideoRecording());
 
 	re.BeginFrame( stereoFrame, skipBackend );
 
@@ -468,7 +536,9 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 			VM_Call(uivm, UI_DRAW_CONNECT_SCREEN, qtrue);
 			break;
 		case CA_ACTIVE:
-			CL_CGameRendering( stereoFrame );
+			if ( !CL_SplitRender( stereoFrame ) ) {	// JK2 Warpzone: split screen
+				CL_CGameRendering( stereoFrame );
+			}
 			SCR_DrawDemoRecording();
 			break;
 		}
@@ -478,6 +548,10 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 	if ( cls.keyCatchers & KEYCATCH_UI && uivm ) {
 		VM_Call(uivm, UI_REFRESH, cls.realtime);
 	}
+
+	// Warpzone: what the other game of a seamless switch is doing
+	SCR_DrawWarpStatus();
+	SCR_DrawAchievementToast();
 
 	// console draws next
 	Con_DrawConsole ();

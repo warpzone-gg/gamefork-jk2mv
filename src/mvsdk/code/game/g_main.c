@@ -178,6 +178,13 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_maxForceRank, "g_maxForceRank", "6", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
 	{ &g_forceBasedTeams, "g_forceBasedTeams", "0", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
 	{ &g_privateDuel, "g_privateDuel", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qtrue  },
+	{ &g_bookends, "g_bookends", "0", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_LATCH, 0, qtrue  },
+	{ &g_bookendsTarget, "g_bookendsTarget", "5", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qtrue  },
+	{ &g_bookendsFloor, "g_bookendsFloor", "3", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qtrue  },
+	{ &g_bookendsDebugHumans, "g_bookendsDebugHumans", "0", 0, 0, qfalse  },
+	{ &g_wzQuickJoin, "g_wzQuickJoin", "0", 0, 0, qfalse  },
+	{ &g_wzRanked, "g_wzRanked", "0", 0, 0, qfalse  },
+	{ &g_wzSeatBots, "g_wzSeatBots", "1", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_saberLocking, "g_saberLocking", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qtrue  },
 	{ &g_saberLockFactor, "g_saberLockFactor", "6", CVAR_ARCHIVE, 0, qtrue  },
 	{ &g_saberTraceSaberFirst, "g_saberTraceSaberFirst", "1", CVAR_ARCHIVE, 0, qtrue  },
@@ -771,6 +778,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	mysrand( randomSeed ); // On linux rand() behaves different than on Winodws or in a qvm, ...
 
 	G_RegisterCvars();
+	WZ_RestoreInit();	// Warpzone: scores of a game the players warped back to
 
 	G_ProcessIPBans();
 
@@ -1716,6 +1724,8 @@ void LogExit( const char *string ) {
 	gclient_t		*cl;
 	qboolean		won = qtrue;
 	G_LogPrintf( "Exit: %s\n", string );
+	WZ_AchMatchEnd();	// Warpzone achievements
+	WZ_RankedMatchEnd();	// Warpzone ladder: the host reports the placements
 
 	level.intermissionQueued = level.time;
 
@@ -2055,7 +2065,10 @@ void CheckExitRules( void ) {
 	// check for sudden death
 	if ( ScoreIsTied() ) {
 		// always wait for sudden death
-		if (g_gametype.integer != GT_TOURNAMENT || !g_timelimit.integer)
+		if (g_wzRanked.integer && g_timelimit.integer && !level.warmupTime
+			&& level.time - level.startTime >= g_timelimit.integer*90000) {
+			// JK2 Warpzone ladder: sudden death for half the time limit, then a draw
+		} else if (g_gametype.integer != GT_TOURNAMENT || !g_timelimit.integer)
 		{
 			return;
 		}
@@ -2105,7 +2118,7 @@ void CheckExitRules( void ) {
 				return;
 			}
 
-			if ( cl->ps.persistant[PERS_SCORE] >= g_fraglimit.integer ) {
+			if ( !Bookends_Active() && cl->ps.persistant[PERS_SCORE] >= g_fraglimit.integer ) {
 				LogExit( "Kill limit hit." );
 				gDuelExit = qfalse;
 				trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " %s.\n\"",

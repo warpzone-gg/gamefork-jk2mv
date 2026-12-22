@@ -1684,6 +1684,12 @@ const char *SP_GetStringTextString(const char *Reference)
 {
 	int	index;
 
+	// JK2 Warpzone: "WZ:<English text>" is our own UI text in the player's language
+	if (!Q_strncmp(Reference, "WZ:", 3))
+	{
+		return WZ_Tr(Reference + 3);
+	}
+
 	index = SP_GetStringID(Reference);
 	if (index == -1)
 	{
@@ -1698,6 +1704,12 @@ const qboolean SP_VMGetStringText(const char *Reference, char *dst, size_t dstsi
 	if (dstsize <= 0)
 	{
 		return qfalse;
+	}
+
+	if (!Q_strncmp(Reference, "WZ:", 3))	// JK2 Warpzone: our own UI text (cgame's HUD)
+	{
+		Q_strncpyz(dst, WZ_Tr(Reference + 3), dstsize);
+		return qtrue;
 	}
 
 	int index = SP_GetStringID(Reference);

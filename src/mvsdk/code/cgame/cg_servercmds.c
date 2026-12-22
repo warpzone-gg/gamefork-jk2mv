@@ -141,6 +141,8 @@ static void CG_ParseServerinfo( const char *info ) {
 	cgs.dmflags = atoi( Info_ValueForKey( info, "dmflags" ) );
 	cgs.teamflags = atoi( Info_ValueForKey( info, "teamflags" ) );
 	cgs.fraglimit = atoi( Info_ValueForKey( info, "fraglimit" ) );
+	cgs.bookends = atoi( Info_ValueForKey( info, "g_bookends" ) );
+	cgs.bookendsTarget = atoi( Info_ValueForKey( info, "g_bookendsTarget" ) );
 	cgs.duel_fraglimit = atoi( Info_ValueForKey( info, "duel_fraglimit" ) );
 	cgs.capturelimit = atoi( Info_ValueForKey( info, "capturelimit" ) );
 	cgs.timelimit = atoi( Info_ValueForKey( info, "timelimit" ) );

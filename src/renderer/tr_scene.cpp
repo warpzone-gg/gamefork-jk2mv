@@ -399,8 +399,8 @@ void RE_RenderScene( const refdef_t *fd ) {
 	// by adjusting projection matrix.
 	xscale = (float)glConfig.vidWidth / glConfig.winWidth;
 	yscale = (float)glConfig.vidHeight / glConfig.winHeight;
-	tr.refdef.x = (int)roundf(fd->x * xscale);
-	tr.refdef.y = (int)roundf(fd->y * yscale);
+	tr.refdef.x = (int)roundf((fd->x + r_splitRect[0]) * xscale);	// JK2 Warpzone: split screen
+	tr.refdef.y = (int)roundf((fd->y + r_splitRect[1]) * yscale);
 	tr.refdef.width = (int)roundf(fd->width * xscale);
 	tr.refdef.height = (int)roundf(fd->height * yscale);
 	tr.refdef.fov_x = fd->fov_x;
