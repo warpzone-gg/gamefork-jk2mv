@@ -139,43 +139,29 @@ jobs:
           path: dist/*/jedi-outcast-*-android.apk
           if-no-files-found: error
 
+  # one Apple Silicon runner builds both architectures (x86_64 under Rosetta 2) and joins them
   macos:
     needs: version
-    strategy:
-      matrix:
-        include:
-          - { os: macos-15, arch: arm64 }
-          - { os: macos-15-intel, arch: x86_64 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
-          path: .toolchain/sdl2-macos-${{ matrix.arch }}
-          key: sdl2-macos-${{ matrix.arch }}-${{ hashFiles('scripts/build-macos.sh') }}
-      - name: Build
+          path: |
+            .toolchain/sdl2-macos-arm64
+            .toolchain/sdl2-macos-x86_64
+          key: sdl2-macos-${{ hashFiles('scripts/build-macos.sh') }}
+      - name: Rosetta 2
+        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+      - name: Build arm64
         run: scripts/build-macos.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-${{ matrix.arch }}
-          path: dist/*/jedi-outcast-*-macos-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-
-  macos-universal:
-    needs: [version, macos]
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: macos-*
-          path: in
-          merge-multiple: true
+      - name: Build x86_64
+        run: arch -x86_64 /bin/bash scripts/build-macos.sh
       - name: Merge and sign (ad hoc)
         run: |
           v="${{ needs.version.outputs.version }}"
-          scripts/merge-macos.sh "$v" "in/$v/jedi-outcast-$v-macos-arm64.tar.gz" "in/$v/jedi-outcast-$v-macos-x86_64.tar.gz"
+          scripts/merge-macos.sh "$v" "dist/$v/jedi-outcast-$v-macos-arm64.tar.gz" "dist/$v/jedi-outcast-$v-macos-x86_64.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -183,7 +169,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [version, linux, windows, android, macos-universal]
+    needs: [version, linux, windows, android, macos]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

@@ -36,7 +36,7 @@ fi
 
 b="build/macos-$arch"
 cmake -S . -B "$b" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch" \
-	-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DBuildMVDED=OFF \
+	-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSystemProcessor="$arch" -DBuildMVDED=OFF \
 	-DSDL2_INCLUDE_DIR="$sdl/include/SDL2" -DSDL2_LIBRARY="$sdl/lib/libSDL2-2.0.0.dylib" \
 	-DUseInternalJPEG=ON -DUseInternalPNG=ON -DUseInternalZLIB=ON -DUseInternalMiniZip=ON
 cmake --build "$b" -j "$jobs"
