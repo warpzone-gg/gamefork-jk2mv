@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Builds JK2 Warpzone for macOS on a Mac (Homebrew: cmake ninja sdl2) for this
-# machine's architecture and packages it as
+# Builds JK2 Warpzone for macOS on a Mac (Xcode command line tools and CMake) for
+# this machine's architecture and packages it as
 # dist/<version>/jedi-outcast-<version>-macos-<arch>.tar.gz
-# (jedi-outcast/jk2mvmp.app plus licences). scripts/merge-macos.sh joins an
+# (jedi-outcast/jk2mvmp.app plus licences). SDL2 is built from source once into
+# .toolchain/sdl2-macos-<arch> (macOS 11 and newer). scripts/merge-macos.sh joins an
 # arm64 and an x86_64 package into the universal one that is released.
 #
 #   scripts/build-macos.sh [version]      (default: VERSION)
@@ -16,12 +17,30 @@ mkdir -p "$dist"
 . scripts/libwarpzone.sh
 fetch_libwarpzone universal-apple-darwin
 
+jobs="${JOBS:-$(sysctl -n hw.ncpu)}"
+
+SDL_VER=2.30.10
+sdl="$root/.toolchain/sdl2-macos-$arch"
+if [ ! -f "$sdl/lib/libSDL2-2.0.0.dylib" ]; then
+	mkdir -p .toolchain/dl .toolchain/src
+	[ -s ".toolchain/dl/SDL2-$SDL_VER.tar.gz" ] || curl -fsSL -o ".toolchain/dl/SDL2-$SDL_VER.tar.gz" \
+		"https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VER/SDL2-$SDL_VER.tar.gz"
+	[ -d ".toolchain/src/SDL2-$SDL_VER" ] || tar -C .toolchain/src -xzf ".toolchain/dl/SDL2-$SDL_VER.tar.gz"
+	cmake -S ".toolchain/src/SDL2-$SDL_VER" -B "build/sdl2-macos-$arch" -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_INSTALL_PREFIX="$sdl" \
+		-DCMAKE_INSTALL_NAME_DIR="$sdl/lib" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF >/dev/null
+	cmake --build "build/sdl2-macos-$arch" -j "$jobs" >/dev/null
+	cmake --install "build/sdl2-macos-$arch" >/dev/null
+	rm -rf "build/sdl2-macos-$arch"
+fi
+
 b="build/macos-$arch"
-cmake -S . -B "$b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch" \
+cmake -S . -B "$b" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch" \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DBuildMVDED=OFF \
+	-DSDL2_INCLUDE_DIR="$sdl/include/SDL2" -DSDL2_LIBRARY="$sdl/lib/libSDL2-2.0.0.dylib" \
 	-DUseInternalJPEG=ON -DUseInternalPNG=ON -DUseInternalZLIB=ON -DUseInternalMiniZip=ON
-ninja -C "$b" -j "${JOBS:-$(sysctl -n hw.ncpu)}"
-ninja -C "$b" install >/dev/null
+cmake --build "$b" -j "$jobs"
+cmake --install "$b" >/dev/null
 
 app="$b/out/Release/jk2mvmp.app"
 [ -x "$app/Contents/MacOS/jk2mvmp" ] || { echo "no $app" >&2; exit 1; }

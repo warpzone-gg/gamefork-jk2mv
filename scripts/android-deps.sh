@@ -6,7 +6,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tc="$root/.toolchain"
 . "$root/scripts/android-env.sh"
 out="$tc/android-arm64"
-mkdir -p "$out/lib" "$out/include" "$tc/src"
+mkdir -p "$out/lib" "$out/include" "$tc/src" "$tc/dl"
 cm() { cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
 	-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-$ANDROID_MIN_API -DCMAKE_BUILD_TYPE=Release "$@"; }
 

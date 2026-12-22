@@ -81,10 +81,9 @@ sudo apt install g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-
 scripts/build-release.sh windows      # dist/<version>/jedi-outcast-<version>-windows-x64.zip
 ```
 
-**macOS** (Xcode command line tools and Homebrew):
+**macOS** (Xcode command line tools and CMake; SDL2 is built from source by the script):
 
 ```sh
-brew install cmake ninja sdl2
 scripts/build-macos.sh                # dist/<version>/jedi-outcast-<version>-macos-<arch>.tar.gz
 ```
 
