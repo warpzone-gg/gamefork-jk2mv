@@ -8,6 +8,9 @@
 #
 #   scripts/build-macos.sh [version]      (default: VERSION)
 set -euo pipefail
+# no AppleDouble (._*) files in the archive (extended attributes stay: codesign keeps
+# the signatures of the bundle's non-code files in them)
+export COPYFILE_DISABLE=1
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 version="${1:-$(head -1 VERSION)}"
@@ -55,5 +58,5 @@ cp .toolchain/libwarpzone/universal-apple-darwin/LICENSE-MIT "$stage/licenses/li
 cp packaging/README-player.txt "$stage/README.txt"
 cp CHANGELOG.md "$stage/CHANGELOG.md"
 tarball="$dist/jedi-outcast-$version-macos-$arch.tar.gz"
-tar -C "build/stage-macos-$arch" -czf "$tarball" jedi-outcast
+tar --no-mac-metadata -C "build/stage-macos-$arch" -czf "$tarball" jedi-outcast
 echo "built $tarball"

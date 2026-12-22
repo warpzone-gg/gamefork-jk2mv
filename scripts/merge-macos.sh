@@ -5,6 +5,9 @@
 #
 #   scripts/merge-macos.sh <version> <arm64.tar.gz> <x86_64.tar.gz>
 set -euo pipefail
+# no AppleDouble (._*) files in the archive (extended attributes stay: codesign keeps
+# the signatures of the bundle's non-code files in them)
+export COPYFILE_DISABLE=1
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 version="$1" arm="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" x86="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
@@ -33,5 +36,6 @@ codesign --verify --deep "$app"
 lipo -info "$app/Contents/MacOS/jk2mvmp"
 mkdir -p "dist/$version"
 tarball="dist/$version/jedi-outcast-$version-macos-universal.tar.gz"
-tar -C "$w/arm64" -czf "$tarball" jedi-outcast
+tar --no-mac-metadata -C "$w/arm64" -czf "$tarball" jedi-outcast
+! tar tzf "$tarball" | grep -q "/\._" || { echo "AppleDouble files in $tarball" >&2; exit 1; }
 echo "built $tarball"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19
+
+- macOS: a cleaner package without stray hidden files.
+- The engine shows its proper version again (console, server info) instead of "UNKNOWN".
+
 ## 0.1.18
 
 - Jedi Outcast now also runs on macOS (Apple Silicon and Intel, macOS 11 or newer). Install it from the Warpzone launcher.

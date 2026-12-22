@@ -23,6 +23,13 @@ jobs:
             python3 file libsdl2-dev libgl-dev libasound2-dev libpulse-dev \
             g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # the engine's version (git describe) counts from upstream JK2MV's release tags
+      - name: Upstream version tags
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --quiet --no-tags https://github.com/mvdevs/jk2mv.git '+refs/tags/*:refs/tags/*'
       - uses: actions/cache@v4
         with:
           path: .toolchain/openal-linux
