@@ -41,10 +41,10 @@ Or download a package from the [releases](https://github.com/warpzone-gg/gamefor
 
 | Platform | Package | Start |
 |---|---|---|
-| Linux x86_64 (and Steam Deck) | `jedi-outcast-<version>-linux-x86_64.tar.gz` | `jedi-outcast/jedi-outcast` |
-| Windows x64 | `jedi-outcast-<version>-windows-x64.zip` | `jedi-outcast\jk2mvmp.exe` |
-| macOS 11+ (Apple Silicon and Intel) | `jedi-outcast-<version>-macos-universal.tar.gz` | `jedi-outcast/jk2mvmp.app` |
-| Android 7+ (arm64) | `jedi-outcast-<version>-android.apk` | asks for the game files on the first start |
+| Linux x86_64 (and Steam Deck) | `jk2mv-<version>-linux-x86_64.tar.gz` | `jedi-outcast/jedi-outcast` |
+| Windows x64 | `jk2mv-<version>-windows-x64.zip` | `jedi-outcast\jk2mvmp.exe` |
+| macOS 11+ (Apple Silicon and Intel) | `jk2mv-<version>-macos-universal.tar.gz` | `jedi-outcast/jk2mvmp.app` |
+| Android 7+ (arm64) | `jk2mv-<version>-android.apk` | asks for the game files on the first start |
 
 Started on its own, the game looks for your copy in the usual Steam folders; set `WARPZONE_DATA_JK2` to your `GameData` folder (or the game folder that contains it) if it lives somewhere else. Settings and saves go to `~/.jk2wz` (Linux), `Documents\jk2wz` (Windows) or `~/Library/Application Support/jk2wz` (macOS).
 
@@ -71,26 +71,26 @@ The release workflow ([`.github/workflows/release.yml`](.github/workflows/releas
 
 ```sh
 sudo apt install build-essential cmake ninja-build git curl python3 file libsdl2-dev libgl-dev libasound2-dev libpulse-dev
-scripts/build-release.sh linux        # dist/<version>/jedi-outcast-<version>-linux-x86_64.tar.gz
+scripts/build-release.sh linux        # dist/<version>/jk2mv-<version>-linux-x86_64.tar.gz
 ```
 
 **Windows** (cross-built on Linux with MinGW-w64, after the Linux build, which makes the QVMs):
 
 ```sh
 sudo apt install g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
-scripts/build-release.sh windows      # dist/<version>/jedi-outcast-<version>-windows-x64.zip
+scripts/build-release.sh windows      # dist/<version>/jk2mv-<version>-windows-x64.zip
 ```
 
 **macOS** (Xcode command line tools and CMake; SDL2 is built from source by the script):
 
 ```sh
-scripts/build-macos.sh                # dist/<version>/jedi-outcast-<version>-macos-<arch>.tar.gz
+scripts/build-macos.sh                # dist/<version>/jk2mv-<version>-macos-<arch>.tar.gz
 ```
 
 **Android** (after the Linux build; JDK 17, Android SDK build-tools 34 and platform 34, NDK 27.2.12479018 in `ANDROID_HOME`):
 
 ```sh
-scripts/build-release.sh android      # dist/<version>/jedi-outcast-<version>-android.apk
+scripts/build-release.sh android      # dist/<version>/jk2mv-<version>-android.apk
 ```
 
 The build fetches [libwarpzone](https://github.com/warpzone-gg/warpzone) (the Warpzone client library) from a pinned release of the Warpzone platform (`scripts/libwarpzone.sh`). Without it (`-DBuildWarpzone=OFF`, or no package found) the engine builds without online play. The upstream JK2MV build notes are in [README.jk2mv.md](README.jk2mv.md).

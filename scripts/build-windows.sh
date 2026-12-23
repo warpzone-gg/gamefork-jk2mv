@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cross-builds JK2 Warpzone for Windows x64 with MinGW-w64 and packages it as
-# dist/<version>/jedi-outcast-<version>-windows-x64.zip. The QVMs
+# dist/<version>/jk2mv-<version>-windows-x64.zip. The QVMs
 # (assetsmv2.pk3) come from the Linux build, which must have run first.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,7 +29,7 @@ cp .toolchain/libwarpzone/x86_64-windows-gnu/THIRD-PARTY-NOTICES.html "$stage/li
 cp .toolchain/libwarpzone/x86_64-windows-gnu/LICENSE-MIT "$stage/licenses/libwarpzone-LICENSE-MIT.txt"
 sed 's/$/\r/' packaging/README-player.txt > "$stage/README.txt"
 cp CHANGELOG.md "$stage/CHANGELOG.md"
-zip="$root/$dist/jedi-outcast-$version-windows-x64.zip"
+zip="$root/$dist/jk2mv-$version-windows-x64.zip"
 rm -f "$zip"
 (cd build/stage-windows && python3 -c "
 import os, sys, zipfile

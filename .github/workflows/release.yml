@@ -65,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: dist/*/jedi-outcast-*-linux-x86_64.tar.gz
+          path: dist/*/jk2mv-*-linux-x86_64.tar.gz
           if-no-files-found: error
       # the engine's pk3s (QVMs included) for the Windows and Android packages
       - uses: actions/upload-artifact@v4
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: dist/*/jedi-outcast-*-windows-x64.zip
+          path: dist/*/jk2mv-*-windows-x64.zip
           if-no-files-found: error
 
   android:
@@ -157,7 +157,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: dist/*/jedi-outcast-*-android.apk
+          path: dist/*/jk2mv-*-android.apk
           if-no-files-found: error
 
   # one Apple Silicon runner builds both architectures (x86_64 under Rosetta 2) and joins them
@@ -189,11 +189,11 @@ jobs:
       - name: Merge and sign (ad hoc)
         run: |
           v="${{ needs.version.outputs.version }}"
-          scripts/merge-macos.sh "$v" "dist/$v/jedi-outcast-$v-macos-arm64.tar.gz" "dist/$v/jedi-outcast-$v-macos-x86_64.tar.gz"
+          scripts/merge-macos.sh "$v" "dist/$v/jk2mv-$v-macos-arm64.tar.gz" "dist/$v/jk2mv-$v-macos-x86_64.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: dist/*/jedi-outcast-*-macos-universal.tar.gz
+          path: dist/*/jk2mv-*-macos-universal.tar.gz
           if-no-files-found: error
 
   release:
@@ -214,11 +214,11 @@ jobs:
           v="${{ needs.version.outputs.version }}"
           ls -l "dist/$v"
           for p in linux-x86_64.tar.gz windows-x64.zip macos-universal.tar.gz android.apk; do
-            [ -s "dist/$v/jedi-outcast-$v-$p" ] || { echo "missing jedi-outcast-$v-$p"; exit 1; }
+            [ -s "dist/$v/jk2mv-$v-$p" ] || { echo "missing jk2mv-$v-$p"; exit 1; }
           done
           awk -v v="$v" '/^## /{p=($2==v); next} p' CHANGELOG.md > "dist/notes-$v.md"
           grep -q '[^[:space:]]' "dist/notes-$v.md" || { echo "CHANGELOG.md has no section '## $v'"; exit 1; }
-          (cd "dist/$v" && sha256sum jedi-outcast-* > SHA256SUMS && cat SHA256SUMS)
+          (cd "dist/$v" && sha256sum jk2mv-* > SHA256SUMS && cat SHA256SUMS)
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

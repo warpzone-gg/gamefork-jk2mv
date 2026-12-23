@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Joins the arm64 and x86_64 packages of scripts/build-macos.sh into one
 # universal package, ad-hoc signed (not notarized):
-#   dist/<version>/jedi-outcast-<version>-macos-universal.tar.gz
+#   dist/<version>/jk2mv-<version>-macos-universal.tar.gz
 #
 #   scripts/merge-macos.sh <version> <arm64.tar.gz> <x86_64.tar.gz>
 set -euo pipefail
@@ -35,7 +35,7 @@ codesign --force --deep --sign - "$app"
 codesign --verify --deep "$app"
 lipo -info "$app/Contents/MacOS/jk2mvmp"
 mkdir -p "dist/$version"
-tarball="dist/$version/jedi-outcast-$version-macos-universal.tar.gz"
+tarball="dist/$version/jk2mv-$version-macos-universal.tar.gz"
 tar --no-mac-metadata -C "$w/arm64" -czf "$tarball" jedi-outcast
 ! tar tzf "$tarball" | grep -q "/\._" || { echo "AppleDouble files in $tarball" >&2; exit 1; }
 echo "built $tarball"

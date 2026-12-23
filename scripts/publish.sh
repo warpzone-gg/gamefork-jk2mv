@@ -7,7 +7,7 @@
 # Needs: WARPZONE_PUBLISH_TOKEN (this game's publish token, never print it),
 # WZ = the wz CLI of the Warpzone platform (default: wz on PATH),
 # WARPZONE_SERVER (default https://warpzone.gg). The assets are
-# dist/<version>/jedi-outcast-<version>-*. A published version never changes:
+# dist/<version>/jk2mv-<version>-*. A published version never changes:
 # raise VERSION for every release.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,7 +21,7 @@ export WARPZONE_SERVER
 wz="${WZ:-wz}"
 
 assets=()
-for f in "$dist"/jedi-outcast-"$version"-*; do
+for f in "$dist"/jk2mv-"$version"-*; do
 	[ -s "$f" ] && assets+=("$f")
 done
 [ ${#assets[@]} -gt 0 ] || { echo "nothing built in $dist" >&2; exit 1; }

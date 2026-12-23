@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20
+
+- On Android the app is now called JK2MV, and the download packages are named jk2mv-….
+
 ## 0.1.19
 
 - macOS: a cleaner package without stray hidden files.

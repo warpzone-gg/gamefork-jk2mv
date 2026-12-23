@@ -52,7 +52,7 @@ build_linux() {
 	mkdir -p "$stage/lib/fallback"; cp -L "$(ldconfig -p | grep -m1 "libSDL2-2.0.so.0 (libc6,x86-64)" | sed "s/.*=> //")" "$stage/lib/fallback/libSDL2-2.0.so.0"
 	strip "$stage/jk2mvmp" "$stage/jk2mvded" "$stage"/*.so "$stage"/lib/*.so* 2>/dev/null || true
 	common_files "$stage" x86_64-linux-gnu
-	local tarball="$dist/jedi-outcast-$version-linux-x86_64.tar.gz"
+	local tarball="$dist/jk2mv-$version-linux-x86_64.tar.gz"
 	tar -C build/stage-linux -czf "$tarball" jedi-outcast
 	echo "built $tarball"
 }
@@ -69,5 +69,5 @@ case "$what" in
 	all) build_linux; build_windows; scripts/build-android.sh ;;
 	*) echo "usage: $0 [linux|windows|android|all]" >&2; exit 2 ;;
 esac
-(cd "$dist" && sha256sum jedi-outcast-* > SHA256SUMS)
+(cd "$dist" && sha256sum jk2mv-* > SHA256SUMS)
 cat "$dist/SHA256SUMS"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds JK2 Warpzone for macOS on a Mac (Xcode command line tools and CMake) for
 # this machine's architecture and packages it as
-# dist/<version>/jedi-outcast-<version>-macos-<arch>.tar.gz
+# dist/<version>/jk2mv-<version>-macos-<arch>.tar.gz
 # (jedi-outcast/jk2mvmp.app plus licences). SDL2 is built from source once into
 # .toolchain/sdl2-macos-<arch> (macOS 11 and newer). scripts/merge-macos.sh joins an
 # arm64 and an x86_64 package into the universal one that is released.
@@ -57,6 +57,6 @@ cp .toolchain/libwarpzone/universal-apple-darwin/THIRD-PARTY-NOTICES.html "$stag
 cp .toolchain/libwarpzone/universal-apple-darwin/LICENSE-MIT "$stage/licenses/libwarpzone-LICENSE-MIT.txt"
 cp packaging/README-player.txt "$stage/README.txt"
 cp CHANGELOG.md "$stage/CHANGELOG.md"
-tarball="$dist/jedi-outcast-$version-macos-$arch.tar.gz"
+tarball="$dist/jk2mv-$version-macos-$arch.tar.gz"
 tar --no-mac-metadata -C "build/stage-macos-$arch" -czf "$tarball" jedi-outcast
 echo "built $tarball"

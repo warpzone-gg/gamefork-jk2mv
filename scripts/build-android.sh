@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Android APK of JK2 Warpzone (arm64-v8a) into dist/<version>/:
-#   jedi-outcast-<version>-android.apk
+#   jk2mv-<version>-android.apk
 #
 #   scripts/build-android.sh        (version from VERSION; run after the Linux build,
 #                                    which makes assetsmv2.pk3)
@@ -89,7 +89,7 @@ if [ ! -f "$ks" ]; then
 	keytool -genkeypair -keystore "$ks" -storepass "$(cat "$kspass")" -alias jk2wz \
 		-keyalg RSA -keysize 3072 -validity 20000 -dname "CN=JK2 Warpzone" >/dev/null 2>&1
 fi
-apk="$dist/jedi-outcast-$version-android.apk"
+apk="$dist/jk2mv-$version-android.apk"
 "$BUILD_TOOLS/apksigner" sign --ks "$ks" --ks-pass "file:$kspass" --ks-key-alias jk2wz \
 	--out "$apk" "$stage/aligned.apk"
 rm -f "$apk.idsig"

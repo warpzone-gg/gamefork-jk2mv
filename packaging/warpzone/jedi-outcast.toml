@@ -26,7 +26,7 @@ requires = "Your own Star Wars Jedi Knight II: Jedi Outcast (Steam or GOG)"
 hosted = true
 prerelease = true
 unpack = "extract"
-assets = { linux = "jedi-outcast-*-linux-x86_64.tar.gz", deck = "jedi-outcast-*-linux-x86_64.tar.gz", windows = "jedi-outcast-*-windows-x64.zip", macos = "jedi-outcast-*-macos-universal.tar.gz", android = "jedi-outcast-*-android.apk" }
+assets = { linux = "jk2mv-*-linux-x86_64.tar.gz", deck = "jk2mv-*-linux-x86_64.tar.gz", windows = "jk2mv-*-windows-x64.zip", macos = "jk2mv-*-macos-universal.tar.gz", android = "jk2mv-*-android.apk" }
 
 [launch]
 exec = { linux = "jedi-outcast/jedi-outcast", deck = "jedi-outcast/jedi-outcast", windows = "jedi-outcast/jk2mvmp.exe", macos = "jedi-outcast/jk2mvmp.app/Contents/MacOS/jk2mvmp", android = "gg.warpzone.jedioutcast" }
